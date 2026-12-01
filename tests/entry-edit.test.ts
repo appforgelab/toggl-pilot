@@ -170,7 +170,8 @@ describe('entryEdit command', () => {
   });
 
   it('re-throws non-400/404 lookup errors instead of masking them as not found', async () => {
-    mockedGet.mockRejectedValue(new Error('Toggl API 402: quota exceeded'));
+    // "1404" in the body must not pass for a 404 status.
+    mockedGet.mockRejectedValue(new Error('Toggl API 402: quota exceeded, resets in 1404 seconds'));
 
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(entryEdit(['999', '-d', 'Test'])).rejects.toThrow('Toggl API 402: quota exceeded');

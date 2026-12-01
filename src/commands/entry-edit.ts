@@ -156,7 +156,8 @@ export async function entryEdit(args: string[]) {
     entry = await get<TimeEntry>(`/me/time_entries/${id}`);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400') || msg.includes('404')) {
+    // Anchored: a request ID or a retry-after value in the body must not pass for a status.
+    if (/^Toggl API (400|404):/.test(msg)) {
       console.error(`Entry ${id} not found.`);
       return;
     }
