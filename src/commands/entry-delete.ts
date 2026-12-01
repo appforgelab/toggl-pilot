@@ -21,9 +21,14 @@ export async function entryDelete(args: string[]) {
   let entry: TimeEntry;
   try {
     entry = await get<TimeEntry>(`/me/time_entries/${id}`);
-  } catch {
-    console.error(`Entry ${id} not found.`);
-    return;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    // Anchored: a request ID or a retry-after value in the body must not pass for a status.
+    if (/^Toggl API (400|404):/.test(msg)) {
+      console.error(`Entry ${id} not found.`);
+      return;
+    }
+    throw e;
   }
 
   const start = new Date(entry.start).toLocaleTimeString('en-GB', {
