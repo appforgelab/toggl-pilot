@@ -15,5 +15,7 @@ Default workspace: 12345678
 
 **Errors:**
 
-- `TOGGL_API_TOKEN not set` — copy `.env.example` to `.env` and add your token
+- `No config found. Run: tgp auth <api-token>` — run `tgp auth <api-token>` or
+  set `TOGGL_API_TOKEN` in your environment (see
+  [Configuration](distributed-config.md))
 - `Toggl API 403` — token is invalid or revoked
