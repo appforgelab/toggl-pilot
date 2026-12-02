@@ -310,6 +310,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Timer "Current task" is already running. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
@@ -385,6 +386,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Time entry 555 is still running and cannot be resumed. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
@@ -397,6 +399,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Timer "Current task" is already running. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });

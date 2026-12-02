@@ -93,6 +93,7 @@ async function resumeById(rawId: string): Promise<void> {
     console.error(
       `Time entry ${rawId} is still running and cannot be resumed. Stop it first with 'tgp stop'.`
     );
+    process.exitCode = 1;
     return;
   }
 
@@ -112,6 +113,7 @@ export async function resume(args: string[]) {
     console.error(
       `Timer "${current.description || '(no description)'}" is already running. Stop it first with 'tgp stop'.`
     );
+    process.exitCode = 1;
     return;
   }
 
