@@ -395,6 +395,7 @@ describe('projectEdit command', () => {
     await projectEdit(['999', '-n', 'New Project']);
 
     expect(errorSpy).toHaveBeenCalledWith('Project 999 not found.');
+    expect(process.exitCode).toBe(1);
     errorSpy.mockRestore();
   });
 

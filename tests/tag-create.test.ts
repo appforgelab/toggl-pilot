@@ -82,6 +82,7 @@ describe('tagCreate command', () => {
     await tagCreate(['Bug']);
 
     expect(logSpy).toHaveBeenCalledWith('Tag "Bug" already exists or is invalid.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

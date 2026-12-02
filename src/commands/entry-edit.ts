@@ -158,6 +158,7 @@ export async function entryEdit(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

@@ -111,6 +111,7 @@ describe('tagRename command', () => {
     await tagRename(['999', 'New']);
 
     expect(logSpy).toHaveBeenCalledWith('Tag 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

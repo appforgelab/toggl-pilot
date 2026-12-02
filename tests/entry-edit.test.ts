@@ -156,6 +156,7 @@ describe('entryEdit command', () => {
     await entryEdit(['999', '-d', 'Test']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 
@@ -166,6 +167,7 @@ describe('entryEdit command', () => {
     await entryEdit(['999', '-d', 'Test']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 999 not found.');
+    expect(process.exitCode).toBe(1);
     expect(mockedPut).not.toHaveBeenCalled();
     logSpy.mockRestore();
   });

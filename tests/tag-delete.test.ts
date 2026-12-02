@@ -93,6 +93,7 @@ describe('tagDelete command', () => {
     await tagDelete(['999']);
 
     expect(logSpy).toHaveBeenCalledWith('Tag 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

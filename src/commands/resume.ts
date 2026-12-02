@@ -68,6 +68,7 @@ async function resumeLatest(): Promise<void> {
 
   if (!lastStopped) {
     console.error('No stopped task found today or yesterday to resume.');
+    process.exitCode = 1;
     return;
   }
 
@@ -82,6 +83,7 @@ async function resumeById(rawId: string): Promise<void> {
   } catch (e) {
     if (isApiStatus(e, 400, 404)) {
       console.error(`Time entry ${rawId} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

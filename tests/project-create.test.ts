@@ -226,6 +226,7 @@ describe('projectCreate command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       'Project "Duplicate" could not be created. Check for duplicates or invalid parameters.'
     );
+    expect(process.exitCode).toBe(1);
     errorSpy.mockRestore();
   });
 

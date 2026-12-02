@@ -37,6 +37,7 @@ export async function projectRename(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 404)) {
       console.error(`Project ${projectInput} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

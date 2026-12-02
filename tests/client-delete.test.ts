@@ -93,6 +93,7 @@ describe('clientDelete command', () => {
     await clientDelete(['999']);
 
     expect(logSpy).toHaveBeenCalledWith('Client 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

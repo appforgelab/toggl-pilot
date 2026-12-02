@@ -75,6 +75,7 @@ describe('entryDelete command', () => {
     await entryDelete(['999']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 999 not found.');
+    expect(process.exitCode).toBe(1);
     expect(mockedDel).not.toHaveBeenCalled();
     logSpy.mockRestore();
   });
@@ -86,6 +87,7 @@ describe('entryDelete command', () => {
     await entryDelete(['999']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 999 not found.');
+    expect(process.exitCode).toBe(1);
     expect(mockedDel).not.toHaveBeenCalled();
     logSpy.mockRestore();
   });
@@ -122,6 +124,7 @@ describe('entryDelete command', () => {
     await entryDelete(['100']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 100 not found or already deleted.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 
@@ -133,6 +136,7 @@ describe('entryDelete command', () => {
     await entryDelete(['100']);
 
     expect(logSpy).toHaveBeenCalledWith('Entry 100 not found or already deleted.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

@@ -112,6 +112,7 @@ describe('clientAdd command', () => {
     expect(logSpy).toHaveBeenCalledWith(
       'Client "Acme Corp" could not be created. Check for duplicates or invalid parameters.'
     );
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 
