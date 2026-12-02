@@ -91,6 +91,10 @@ Example PR title: `feat: set up version management and workflow (#42)`
   `isApiStatus(e, 404)`, never by matching digits in `e.message` (a body can contain `1404`).
   `ApiError` lives in `src/api-error.ts`, not `src/api.ts`, because tests mock `../src/api.js`
   wholesale; tests reject with `new ApiError(404, '...')` so `instanceof` works.
+- **Failure exit codes**: a command that prints an error to stderr and returns must set
+  `process.exitCode = 1` (prefer it to `process.exit(1)`, which can cut off piped stderr).
+  Exception: `stop` with no running timer exits 0, since nothing running is the goal.
+  `tests/setup.ts` resets `process.exitCode` after each test.
 
 ## API Quota (Free Plan)
 

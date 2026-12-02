@@ -375,7 +375,6 @@ describe('run', () => {
   afterEach(() => {
     errorSpy.mockRestore();
     exitSpy.mockRestore();
-    process.exitCode = undefined;
   });
 
   it('prints a rejected command error as one line and sets exit code 1 without process.exit', async () => {

@@ -33,6 +33,8 @@ describe('stop command', () => {
     await stop();
 
     expect(errorSpy).toHaveBeenCalledWith('No running timer.');
+    // Nothing running is the state `stop` asks for, so this is not a failure.
+    expect(process.exitCode).toBeUndefined();
     expect(mockedPut).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });

@@ -28,6 +28,7 @@ export async function tagCreate(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 400)) {
       console.error(`Tag "${name}" already exists or is invalid.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

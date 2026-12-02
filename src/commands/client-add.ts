@@ -44,6 +44,7 @@ export async function clientAdd(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 400)) {
       console.error(`Client "${name}" could not be created. Check for duplicates or invalid parameters.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

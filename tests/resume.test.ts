@@ -272,6 +272,7 @@ describe('resume command', () => {
     await resume([]);
 
     expect(errorSpy).toHaveBeenCalledWith('No stopped task found today or yesterday to resume.');
+    expect(process.exitCode).toBe(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
@@ -289,6 +290,7 @@ describe('resume command', () => {
     await resume([]);
 
     expect(errorSpy).toHaveBeenCalledWith('No stopped task found today or yesterday to resume.');
+    expect(process.exitCode).toBe(1);
     expect(logSpy).not.toHaveBeenCalledWith("No stopped task found today; resuming yesterday's last:");
     expect(mockedPost).not.toHaveBeenCalled();
   });
@@ -308,6 +310,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Timer "Current task" is already running. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
@@ -359,6 +362,7 @@ describe('resume command', () => {
 
     expect(mockedGet).toHaveBeenNthCalledWith(2, '/me/time_entries/999999');
     expect(errorSpy).toHaveBeenCalledWith('Time entry 999999 not found.');
+    expect(process.exitCode).toBe(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
@@ -382,6 +386,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Time entry 555 is still running and cannot be resumed. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
@@ -394,6 +399,7 @@ describe('resume command', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       `Timer "Current task" is already running. Stop it first with 'tgp stop'.`
     );
+    expect(process.exitCode).toBe(1);
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(mockedPost).not.toHaveBeenCalled();
   });

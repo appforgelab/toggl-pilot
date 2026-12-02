@@ -33,6 +33,7 @@ export async function tagRename(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 404)) {
       console.error(`Tag ${tagId} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

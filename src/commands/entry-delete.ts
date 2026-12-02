@@ -25,6 +25,7 @@ export async function entryDelete(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;
@@ -48,6 +49,7 @@ export async function entryDelete(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found or already deleted.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

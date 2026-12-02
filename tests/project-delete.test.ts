@@ -132,6 +132,7 @@ describe('projectDelete command', () => {
     await projectDelete(['999']);
 
     expect(logSpy).toHaveBeenCalledWith('Project 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 

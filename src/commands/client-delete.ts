@@ -25,6 +25,7 @@ export async function clientDelete(args: string[]) {
   } catch (e) {
     if (isApiStatus(e, 404)) {
       console.error(`Client ${clientId} not found.`);
+      process.exitCode = 1;
       return;
     }
     throw e;

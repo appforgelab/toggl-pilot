@@ -111,6 +111,7 @@ describe('clientRename command', () => {
     await clientRename(['999', 'New']);
 
     expect(logSpy).toHaveBeenCalledWith('Client 999 not found.');
+    expect(process.exitCode).toBe(1);
     logSpy.mockRestore();
   });
 
