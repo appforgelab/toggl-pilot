@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { post } from '../api.js';
 import { resolveClientId } from '../clients.js';
@@ -66,8 +67,7 @@ export async function projectCreate(args: string[]) {
     const clientLabel = project.client_name ? ` [Client: ${project.client_name}]` : '';
     console.log(`Project ${project.id} created: "${project.name}"${clientLabel}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400')) {
+    if (isApiStatus(e, 400)) {
       console.error(`Project "${name}" could not be created. Check for duplicates or invalid parameters.`);
       return;
     }

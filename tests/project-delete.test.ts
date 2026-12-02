@@ -1,3 +1,4 @@
+import { ApiError } from '../src/api-error.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
@@ -125,7 +126,7 @@ describe('projectDelete command', () => {
   });
 
   it('handles 404 error gracefully', async () => {
-    mockedDel.mockRejectedValue(new Error('Toggl API 404: Not Found'));
+    mockedDel.mockRejectedValue(new ApiError(404, 'Not Found'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await projectDelete(['999']);
@@ -135,7 +136,7 @@ describe('projectDelete command', () => {
   });
 
   it('re-throws non-404 errors', async () => {
-    mockedDel.mockRejectedValue(new Error('Toggl API 500: Server Error'));
+    mockedDel.mockRejectedValue(new ApiError(500, 'Server Error'));
 
     await expect(projectDelete(['123'])).rejects.toThrow('500');
   });

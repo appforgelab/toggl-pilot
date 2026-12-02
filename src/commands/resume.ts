@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { get, post } from '../api.js';
 import type { TimeEntry } from '../types.js';
 import { formatDate } from '../utils.js';
@@ -79,8 +80,7 @@ async function resumeById(rawId: string): Promise<void> {
   try {
     entry = await get<TimeEntry>(`/me/time_entries/${rawId}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400') || msg.includes('404')) {
+    if (isApiStatus(e, 400, 404)) {
       console.error(`Time entry ${rawId} not found.`);
       return;
     }

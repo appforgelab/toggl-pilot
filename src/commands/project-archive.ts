@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { put } from '../api.js';
 import { resolveProjectId } from '../projects.js';
@@ -32,8 +33,7 @@ export async function projectArchive(args: string[]) {
     });
     console.log(`Project ${updated.id} archived.`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('404')) {
+    if (isApiStatus(e, 404)) {
       console.error(`Project ${projectInput} not found.`);
       return;
     }

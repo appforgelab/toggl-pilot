@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { put } from '../api.js';
 import { resolveClientId } from '../clients.js';
@@ -109,8 +110,7 @@ export async function projectEdit(args: string[]) {
       `Project ${project.id} updated: name="${project.name}" client="${clientLabel}" color=${project.color} ${visibilityLabel}`
     );
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('404')) {
+    if (isApiStatus(e, 404)) {
       console.error(`Project ${projectInput} not found.`);
       return;
     }

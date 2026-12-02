@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { del } from '../api.js';
 
@@ -22,8 +23,7 @@ export async function tagDelete(args: string[]) {
     await del(`/workspaces/${wsId}/tags/${tagId}`);
     console.log(`Tag ${tagId} deleted.`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('404')) {
+    if (isApiStatus(e, 404)) {
       console.error(`Tag ${tagId} not found.`);
       return;
     }

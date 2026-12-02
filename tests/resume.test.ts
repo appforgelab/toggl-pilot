@@ -1,3 +1,4 @@
+import { ApiError } from '../src/api-error.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
@@ -351,7 +352,7 @@ describe('resume command', () => {
   });
 
   it('prints an error when the id is not found', async () => {
-    mockedGet.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('Toggl API 404: not found'));
+    mockedGet.mockResolvedValueOnce(null).mockRejectedValueOnce(new ApiError(404, 'not found'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await resume(['999999']);
@@ -362,7 +363,7 @@ describe('resume command', () => {
   });
 
   it('rethrows non-404 errors instead of masking them as not found', async () => {
-    mockedGet.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('Toggl API 402: quota exceeded'));
+    mockedGet.mockResolvedValueOnce(null).mockRejectedValueOnce(new ApiError(402, 'quota exceeded'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(resume(['999999'])).rejects.toThrow('Toggl API 402: quota exceeded');

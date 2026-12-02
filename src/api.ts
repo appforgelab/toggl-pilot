@@ -1,3 +1,4 @@
+import { ApiError } from './api-error.js';
 import { config } from './config.js';
 
 const BASE_URL = 'https://api.track.toggl.com/api/v9';
@@ -8,7 +9,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Toggl API ${res.status}: ${body}`);
+    throw new ApiError(res.status, body);
   }
 
   if (res.status === 204) return undefined as T;

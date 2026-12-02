@@ -1,3 +1,4 @@
+import { ApiError } from '../src/api-error.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
@@ -149,7 +150,7 @@ describe('entryEdit command', () => {
   });
 
   it('prints not found when entry does not exist', async () => {
-    mockedGet.mockRejectedValue(new Error('Toggl API 404: Not Found'));
+    mockedGet.mockRejectedValue(new ApiError(404, 'Not Found'));
 
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await entryEdit(['999', '-d', 'Test']);
@@ -159,7 +160,7 @@ describe('entryEdit command', () => {
   });
 
   it('prints not found when the API rejects the entry ID with 400', async () => {
-    mockedGet.mockRejectedValue(new Error('Toggl API 400: Bad Request'));
+    mockedGet.mockRejectedValue(new ApiError(400, 'Bad Request'));
 
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await entryEdit(['999', '-d', 'Test']);
@@ -171,7 +172,7 @@ describe('entryEdit command', () => {
 
   it('re-throws non-400/404 lookup errors instead of masking them as not found', async () => {
     // "1404" in the body must not pass for a 404 status.
-    mockedGet.mockRejectedValue(new Error('Toggl API 402: quota exceeded, resets in 1404 seconds'));
+    mockedGet.mockRejectedValue(new ApiError(402, 'quota exceeded, resets in 1404 seconds'));
 
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(entryEdit(['999', '-d', 'Test'])).rejects.toThrow('Toggl API 402: quota exceeded');

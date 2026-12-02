@@ -1,3 +1,4 @@
+import { ApiError } from '../src/api-error.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
@@ -103,7 +104,7 @@ describe('clientAdd command', () => {
   });
 
   it('handles 400 error (duplicate/invalid name)', async () => {
-    mockedPost.mockRejectedValue(new Error('Toggl API 400: Bad Request'));
+    mockedPost.mockRejectedValue(new ApiError(400, 'Bad Request'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await clientAdd(['Acme Corp']);
@@ -115,7 +116,7 @@ describe('clientAdd command', () => {
   });
 
   it('re-throws non-400 errors', async () => {
-    mockedPost.mockRejectedValue(new Error('Toggl API 500: Server Error'));
+    mockedPost.mockRejectedValue(new ApiError(500, 'Server Error'));
 
     await expect(clientAdd(['Acme Corp'])).rejects.toThrow('500');
   });
