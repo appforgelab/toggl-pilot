@@ -18,4 +18,4 @@ Default workspace: 12345678
 - `No config found. Run: tgp auth <api-token>` — run `tgp auth <api-token>` or
   set `TOGGL_API_TOKEN` in your environment (see
   [Configuration](configuration.md))
-- `Toggl API 403` — token is invalid or revoked
+- `Toggl API 403: …` — token is invalid or revoked

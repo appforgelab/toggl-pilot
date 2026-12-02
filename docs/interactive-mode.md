@@ -42,7 +42,7 @@ $ tgp track
 
 ### Relationship to Shell Completion & Cache
 
-Interactive mode and shell completion can share the same cache (`~/.tgp-cache.json`):
+Interactive mode and shell completion can share the same cache (see [Shell Completion](shell-completion.md#caching-strategy)):
 
 - When prompting for a project → show cached project list
   as selectable options
