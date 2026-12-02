@@ -406,7 +406,7 @@ describe('resume command', () => {
 
   it('rejects unexpected flags', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`exit ${code}`);
     });
 
@@ -420,7 +420,7 @@ describe('resume command', () => {
 
   it('rejects more than one positional argument', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: number) => {
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`exit ${code}`);
     });
 
