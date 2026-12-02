@@ -15,7 +15,9 @@ Add shell tab completion for commands, flags, and dynamic data (project names, t
 
 ## Caching Strategy
 
-Cache file: `~/.tgp-cache.json`
+Cache file: a JSON file in the directory from `getCacheDir()` in `src/paths.ts`
+(`~/.cache/tgp/` on macOS/Linux, `%LOCALAPPDATA%\tgp\Cache\` on Windows; see
+[Configuration](configuration.md#paths))
 
 ```json
 {
