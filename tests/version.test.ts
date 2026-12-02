@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -48,7 +49,32 @@ describe('version command', () => {
   });
 
   it('ignores a foreign package.json outside the package', () => {
-    expect(getVersion(join(repoRoot, 'src'))).toBe(pkgVersion);
+    const outer = mkdtempSync(join(tmpdir(), 'tgp-version-'));
+    try {
+      // Layout: <outer>/package.json (foreign) next to <outer>/pkg/ holding
+      // our package. From <outer>/pkg/dist, the first candidate is the foreign
+      // file and must be skipped for the bundled one.
+      writeFileSync(join(outer, 'package.json'), '{"name":"other","version":"9.9.9"}');
+      mkdirSync(join(outer, 'pkg'));
+      writeFileSync(join(outer, 'pkg', 'package.json'), '{"name":"toggl-pilot","version":"1.2.3"}');
+
+      expect(getVersion(join(outer, 'pkg', 'dist'))).toBe('1.2.3');
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores a versionless package.json outside the package', () => {
+    const outer = mkdtempSync(join(tmpdir(), 'tgp-version-'));
+    try {
+      writeFileSync(join(outer, 'package.json'), '{"name":"other"}');
+      mkdirSync(join(outer, 'pkg'));
+      writeFileSync(join(outer, 'pkg', 'package.json'), '{"name":"toggl-pilot","version":"1.2.3"}');
+
+      expect(getVersion(join(outer, 'pkg', 'dist'))).toBe('1.2.3');
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
   });
 
   it('falls back to unknown when no package.json is found', () => {
