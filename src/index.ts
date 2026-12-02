@@ -1,4 +1,4 @@
 #!/usr/bin/env node
-import { main } from './cli.js';
+import { run } from './cli.js';
 
-main(process.argv.slice(2));
+void run(process.argv.slice(2));

@@ -3,6 +3,22 @@ import { findCommand, type Command } from './registry.js';
 import { isHelpFlag, renderCommandHelp, renderGlobalHelp } from './help.js';
 import { looksLikeFlag, parseCommandLine, UnknownFlagError } from './utils.js';
 
+/**
+ * Entry point for the binary: runs `main` and turns any error a command lets
+ * escape (an API 402/500, a network failure) into one line on stderr and exit
+ * code 1, instead of an unhandled rejection with a stack trace. It sets
+ * `process.exitCode` rather than calling `process.exit`, so a piped stderr is
+ * flushed before the process ends.
+ */
+export async function run(argv: string[]): Promise<void> {
+  try {
+    await main(argv);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exitCode = 1;
+  }
+}
+
 export function main(argv: string[]): void | Promise<void> {
   const [name, ...args] = argv;
 
