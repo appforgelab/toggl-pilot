@@ -42,7 +42,8 @@ import { track } from '../src/commands/track.js';
 import { tagCreate } from '../src/commands/tag-create.js';
 import { findCommand } from '../src/registry.js';
 import { renderCommandHelp, renderGlobalHelp } from '../src/help.js';
-import { main } from '../src/cli.js';
+import { main, run } from '../src/cli.js';
+import { ApiError } from '../src/api-error.js';
 
 const mockedHasConfig = vi.mocked(hasConfig);
 
@@ -357,5 +358,61 @@ describe('main', () => {
       expect(version).toHaveBeenCalledWith([]);
       expect(exitSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('run', () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let exitSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedHasConfig.mockReturnValue(true);
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+    exitSpy.mockRestore();
+  });
+
+  it('prints a rejected command error as one line and exits 1', async () => {
+    vi.mocked(stop).mockRejectedValue(new ApiError(402, 'quota exceeded'));
+
+    await run(['stop']);
+
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith('Toggl API 402: quota exceeded');
+    expect(exitSpy).toHaveBeenCalledWith(1);
+  });
+
+  it('handles a command that throws synchronously', async () => {
+    vi.mocked(stop).mockImplementation(() => {
+      throw new Error('boom');
+    });
+
+    await run(['stop']);
+
+    expect(errorSpy).toHaveBeenCalledWith('boom');
+    expect(exitSpy).toHaveBeenCalledWith(1);
+  });
+
+  it('prints non-Error rejections as strings', async () => {
+    vi.mocked(stop).mockRejectedValue('offline');
+
+    await run(['stop']);
+
+    expect(errorSpy).toHaveBeenCalledWith('offline');
+    expect(exitSpy).toHaveBeenCalledWith(1);
+  });
+
+  it('does not exit when the command succeeds', async () => {
+    vi.mocked(stop).mockResolvedValue(undefined);
+
+    await run(['stop']);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(exitSpy).not.toHaveBeenCalled();
   });
 });
