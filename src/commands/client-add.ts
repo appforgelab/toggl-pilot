@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { post } from '../api.js';
 import { parseOrExit, parseCommandLine } from '../utils.js';
@@ -41,8 +42,7 @@ export async function clientAdd(args: string[]) {
     const client = await post<Client>(`/workspaces/${wsId}/clients`, body);
     console.log(`Created: ${client.name} (id: ${client.id})`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400')) {
+    if (isApiStatus(e, 400)) {
       console.error(`Client "${name}" could not be created. Check for duplicates or invalid parameters.`);
       return;
     }

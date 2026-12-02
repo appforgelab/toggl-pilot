@@ -1,3 +1,4 @@
+import { ApiError } from '../src/api-error.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
@@ -68,7 +69,7 @@ describe('entryDelete command', () => {
   });
 
   it('handles 404 error during lookup', async () => {
-    mockedGet.mockRejectedValue(new Error('Toggl API 404: Not Found'));
+    mockedGet.mockRejectedValue(new ApiError(404, 'Not Found'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await entryDelete(['999']);
@@ -79,7 +80,7 @@ describe('entryDelete command', () => {
   });
 
   it('handles 400 error during lookup', async () => {
-    mockedGet.mockRejectedValue(new Error('Toggl API 400: Bad Request'));
+    mockedGet.mockRejectedValue(new ApiError(400, 'Bad Request'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await entryDelete(['999']);
@@ -91,7 +92,7 @@ describe('entryDelete command', () => {
 
   it('re-throws non-400/404 errors during lookup', async () => {
     // "1404" in the body must not pass for a 404 status.
-    mockedGet.mockRejectedValue(new Error('Toggl API 402: quota exceeded, resets in 1404 seconds'));
+    mockedGet.mockRejectedValue(new ApiError(402, 'quota exceeded, resets in 1404 seconds'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(entryDelete(['999'])).rejects.toThrow('Toggl API 402: quota exceeded');
@@ -115,7 +116,7 @@ describe('entryDelete command', () => {
 
   it('handles 400 error during delete', async () => {
     mockedGet.mockResolvedValue({ ...baseEntry });
-    mockedDel.mockRejectedValue(new Error('Toggl API 400: Bad Request'));
+    mockedDel.mockRejectedValue(new ApiError(400, 'Bad Request'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await entryDelete(['100']);
@@ -126,7 +127,7 @@ describe('entryDelete command', () => {
 
   it('handles 404 error during delete', async () => {
     mockedGet.mockResolvedValue({ ...baseEntry });
-    mockedDel.mockRejectedValue(new Error('Toggl API 404: Not Found'));
+    mockedDel.mockRejectedValue(new ApiError(404, 'Not Found'));
     const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await entryDelete(['100']);
@@ -137,7 +138,7 @@ describe('entryDelete command', () => {
 
   it('re-throws non-400/404 errors during delete', async () => {
     mockedGet.mockResolvedValue({ ...baseEntry });
-    mockedDel.mockRejectedValue(new Error('Toggl API 500: Server Error'));
+    mockedDel.mockRejectedValue(new ApiError(500, 'Server Error'));
 
     await expect(entryDelete(['100'])).rejects.toThrow('500');
   });

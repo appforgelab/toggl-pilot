@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { get, put } from '../api.js';
 import {
   parseDuration,
@@ -155,9 +156,7 @@ export async function entryEdit(args: string[]) {
   try {
     entry = await get<TimeEntry>(`/me/time_entries/${id}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    // Anchored: a request ID or a retry-after value in the body must not pass for a status.
-    if (/^Toggl API (400|404):/.test(msg)) {
+    if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found.`);
       return;
     }

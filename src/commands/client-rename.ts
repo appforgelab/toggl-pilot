@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { put } from '../api.js';
 
@@ -30,8 +31,7 @@ export async function clientRename(args: string[]) {
     });
     console.log(`Client ${updated.id} renamed to "${updated.name}"`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('404')) {
+    if (isApiStatus(e, 404)) {
       console.error(`Client ${clientId} not found.`);
       return;
     }

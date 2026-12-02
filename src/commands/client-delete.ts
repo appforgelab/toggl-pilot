@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { del } from '../api.js';
 
@@ -22,8 +23,7 @@ export async function clientDelete(args: string[]) {
     await del(`/workspaces/${wsId}/clients/${clientId}`);
     console.log(`Client ${clientId} deleted.`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('404')) {
+    if (isApiStatus(e, 404)) {
       console.error(`Client ${clientId} not found.`);
       return;
     }

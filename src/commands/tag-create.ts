@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { post } from '../api.js';
 
@@ -25,8 +26,7 @@ export async function tagCreate(args: string[]) {
     });
     console.log(`Tag ${tag.id} created: "${tag.name}"`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400')) {
+    if (isApiStatus(e, 400)) {
       console.error(`Tag "${name}" already exists or is invalid.`);
       return;
     }

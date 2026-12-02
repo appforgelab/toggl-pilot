@@ -1,3 +1,4 @@
+import { isApiStatus } from '../api-error.js';
 import { del, get } from '../api.js';
 
 export const entryDeleteUsage = 'tgp entry-delete <entry_id>';
@@ -22,9 +23,7 @@ export async function entryDelete(args: string[]) {
   try {
     entry = await get<TimeEntry>(`/me/time_entries/${id}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    // Anchored: a request ID or a retry-after value in the body must not pass for a status.
-    if (/^Toggl API (400|404):/.test(msg)) {
+    if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found.`);
       return;
     }
@@ -47,8 +46,7 @@ export async function entryDelete(args: string[]) {
   try {
     await del(`/workspaces/${entry.workspace_id}/time_entries/${id}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('400') || msg.includes('404')) {
+    if (isApiStatus(e, 400, 404)) {
       console.error(`Entry ${id} not found or already deleted.`);
       return;
     }
