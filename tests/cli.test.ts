@@ -375,16 +375,18 @@ describe('run', () => {
   afterEach(() => {
     errorSpy.mockRestore();
     exitSpy.mockRestore();
+    process.exitCode = undefined;
   });
 
-  it('prints a rejected command error as one line and exits 1', async () => {
+  it('prints a rejected command error as one line and sets exit code 1 without process.exit', async () => {
     vi.mocked(stop).mockRejectedValue(new ApiError(402, 'quota exceeded'));
 
     await run(['stop']);
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalledWith('Toggl API 402: quota exceeded');
-    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(process.exitCode).toBe(1);
+    expect(exitSpy).not.toHaveBeenCalled();
   });
 
   it('handles a command that throws synchronously', async () => {
@@ -395,7 +397,8 @@ describe('run', () => {
     await run(['stop']);
 
     expect(errorSpy).toHaveBeenCalledWith('boom');
-    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(process.exitCode).toBe(1);
+    expect(exitSpy).not.toHaveBeenCalled();
   });
 
   it('prints non-Error rejections as strings', async () => {
@@ -404,7 +407,8 @@ describe('run', () => {
     await run(['stop']);
 
     expect(errorSpy).toHaveBeenCalledWith('offline');
-    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(process.exitCode).toBe(1);
+    expect(exitSpy).not.toHaveBeenCalled();
   });
 
   it('does not exit when the command succeeds', async () => {
@@ -414,5 +418,6 @@ describe('run', () => {
 
     expect(errorSpy).not.toHaveBeenCalled();
     expect(exitSpy).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
   });
 });
