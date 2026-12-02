@@ -20,5 +20,5 @@ tgp entry-delete 4383678597
 
 ## Errors
 
-- `Toggl API 403` — entry not found or not yours
-- `Toggl API 404` — entry does not exist
+- `Entry <id> not found.` — entry does not exist (the API returned 400 or 404)
+- `Toggl API 403: …` — entry is not yours

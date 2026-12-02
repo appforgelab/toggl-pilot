@@ -8,10 +8,10 @@ When commands are run without required arguments, prompt the user interactively 
 
 Use a prompt library (`inquirer`, `@clack/prompts`, or `prompts`) to ask step-by-step questions in the terminal.
 
-### Example Flow: `npm run track` (no args)
+### Example Flow: `tgp track` (no args)
 
 ```text
-$ npm run track
+$ tgp track
 
 ? Description: Fix login bug
 ? Project: (type to search…)
