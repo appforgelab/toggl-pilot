@@ -47,6 +47,10 @@ describe('version command', () => {
     expect(getVersion(join(repoRoot, 'dist'))).toBe(pkgVersion);
   });
 
+  it('ignores a foreign package.json outside the package', () => {
+    expect(getVersion(join(repoRoot, 'src'))).toBe(pkgVersion);
+  });
+
   it('falls back to unknown when no package.json is found', () => {
     expect(getVersion(join(repoRoot, 'src', 'commands', 'nope'))).toBe('unknown');
   });

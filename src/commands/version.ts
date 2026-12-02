@@ -14,7 +14,10 @@ export function getVersion(fromDir: string = __dirname): string {
   const candidates = [join(fromDir, '..', '..', 'package.json'), join(fromDir, '..', 'package.json')];
   for (const p of candidates) {
     try {
-      return JSON.parse(readFileSync(p, 'utf-8')).version;
+      // Only trust our own package.json: from dist/ the first candidate sits
+      // outside the package and may belong to another project.
+      const pkg = JSON.parse(readFileSync(p, 'utf-8'));
+      if (pkg.name === 'toggl-pilot' && typeof pkg.version === 'string') return pkg.version;
     } catch {
       continue;
     }
