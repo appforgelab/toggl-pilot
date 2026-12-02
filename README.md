@@ -47,7 +47,7 @@ offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`
 
 | Command              | Description           | Docs                                             |
 | -------------------- | --------------------- | ------------------------------------------------ |
-| `tgp auth <token>`   | Save API token        |                                                  |
+| `tgp auth <token>`   | Save API token        | [docs/configuration.md](docs/configuration.md)   |
 | `tgp version`        | Show CLI version      |                                                  |
 | `tgp me`             | Verify authentication | [docs/me.md](docs/me.md)                         |
 | `tgp workspace-list` | List workspaces       | [docs/workspace-list.md](docs/workspace-list.md) |
@@ -108,6 +108,8 @@ file:
 | -------------------- | -------- | ---------------------------------- |
 | `TOGGL_API_TOKEN`    | Yes      | Your Toggl Track API token         |
 | `TOGGL_WORKSPACE_ID` | No       | Defaults to your primary workspace |
+
+See [docs/configuration.md](docs/configuration.md) for details.
 
 ## License
 
