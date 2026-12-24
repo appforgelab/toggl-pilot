@@ -29,10 +29,16 @@ function hasTag(sha: string): boolean {
   return true;
 }
 
-async function hasPackage(integrity: string): Promise<boolean> {
+class RegistryHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`npm registry lookup failed: HTTP ${status}`);
+  }
+}
+
+async function hasPackage(integrity: string, signal?: AbortSignal): Promise<boolean> {
   // This package already exists. Only a successful version listing can establish absence.
-  const response = await fetch(`${registry}/${name}`, { cache: 'no-store', redirect: 'error' });
-  if (!response.ok) throw new Error(`npm registry lookup failed: HTTP ${response.status}`);
+  const response = await fetch(`${registry}/${name}`, { cache: 'no-store', redirect: 'error', signal });
+  if (!response.ok) throw new RegistryHttpError(response.status);
   const data = await response.json();
   const versions = data?.versions;
   if (
@@ -54,11 +60,31 @@ async function hasPackage(integrity: string): Promise<boolean> {
 
 async function verifyUpload(integrity: string) {
   // Registry metadata can lag an upload. Retry only the read, never the write.
-  for (const wait of [0, 2000, 5000, 10000]) {
-    if (wait) await delay(wait);
-    if (await hasPackage(integrity)) return;
+  const deadline = Date.now() + 120_000;
+  const backoff = [2000, 5000, 10_000, 15_000];
+  for (let attempt = 0; ; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      const signal = AbortSignal.timeout(Math.min(10_000, remaining));
+      if (await hasPackage(integrity, signal)) return;
+    } catch (error) {
+      const transient =
+        error instanceof TypeError ||
+        (error instanceof DOMException && error.name === 'TimeoutError') ||
+        (error instanceof RegistryHttpError && error.status >= 500);
+      if (!transient) throw error;
+      console.warn(`Temporary npm verification error: ${error.message}`);
+    }
+
+    // Shorten the final delay to leave five seconds for the last lookup.
+    const wait = Math.min(backoff[attempt] ?? 30_000, deadline - Date.now() - 5000);
+    if (wait <= 0) break;
+    await delay(wait);
   }
-  throw new Error(`npm does not yet show ${name}@${version}. Re-run this workflow once it is visible.`);
+  throw new Error(
+    `Could not verify npm upload of ${name}@${version}. Re-run this workflow once it is visible.`
+  );
 }
 
 export async function publish(tarball: string) {
