@@ -85,6 +85,15 @@ export function setConfigVar(key: string, value: string): string {
   return file;
 }
 
+export function parseWorkspaceId(raw: string, source?: 'environment' | 'config file'): number {
+  const id = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(id) || id < 1) {
+    const setting = source ? `TOGGL_WORKSPACE_ID in the ${source}` : 'workspace ID';
+    throw new Error(`Invalid ${setting}. Use decimal digits only (1 to ${Number.MAX_SAFE_INTEGER}).`);
+  }
+  return id;
+}
+
 export const config = {
   get apiToken() {
     const token = getVar('TOGGL_API_TOKEN');
@@ -96,9 +105,11 @@ export const config = {
   _workspaceId: null as number | null,
   async getWorkspaceId(): Promise<number> {
     if (this._workspaceId) return this._workspaceId;
-    const envId = getVar('TOGGL_WORKSPACE_ID');
-    if (envId) {
-      this._workspaceId = Number(envId);
+    // An empty override is invalid, not permission to switch to another workspace.
+    const envId = process.env.TOGGL_WORKSPACE_ID;
+    const raw = envId ?? loadConfigFile().TOGGL_WORKSPACE_ID;
+    if (raw !== undefined) {
+      this._workspaceId = parseWorkspaceId(raw, envId === undefined ? 'config file' : 'environment');
       return this._workspaceId;
     }
     const me = await get<{ default_workspace_id: number }>('/me');
