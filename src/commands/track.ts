@@ -83,24 +83,8 @@ export async function track(args: string[]) {
     dur,
     date: rawDate,
   } = parseOrExit(() => parseArgs(args));
-  const wsId = await config.getWorkspaceId();
 
-  let projectId: number | null = null;
-  if (projectName) {
-    const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
-    const matches = projects.filter((p) => p.name.toLowerCase() === projectName.toLowerCase());
-    if (matches.length === 0) {
-      console.error(`Project "${projectName}" not found. Use "tgp project-list" to list available projects.`);
-      process.exit(1);
-    }
-    if (matches.length > 1) {
-      console.error(`Multiple projects match "${projectName}":`);
-      matches.forEach((p) => console.error(`  ${p.id}  ${p.name}`));
-      process.exit(1);
-    }
-    projectId = matches[0].id;
-  }
-
+  // All local checks run before any request so invalid input never spends API quota.
   const isTimed = at !== null && dur !== null;
   if ((at !== null) !== (dur !== null)) {
     console.error('Both --at and --dur must be provided together, or neither for a running timer.');
@@ -119,8 +103,29 @@ export async function track(args: string[]) {
     process.exit(1);
   }
 
-  const startTime = at ? buildStartTime(at, resolvedDate ?? undefined) : new Date().toISOString();
+  // A running timer's start is captured after the project lookup, so slow lookups don't skew it.
+  const timedStart = at ? buildStartTime(at, resolvedDate ?? undefined) : null;
   const duration = dur ? parseDuration(dur) : -1;
+
+  const wsId = await config.getWorkspaceId();
+
+  let projectId: number | null = null;
+  if (projectName) {
+    const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
+    const matches = projects.filter((p) => p.name.toLowerCase() === projectName.toLowerCase());
+    if (matches.length === 0) {
+      console.error(`Project "${projectName}" not found. Use "tgp project-list" to list available projects.`);
+      process.exit(1);
+    }
+    if (matches.length > 1) {
+      console.error(`Multiple projects match "${projectName}":`);
+      matches.forEach((p) => console.error(`  ${p.id}  ${p.name}`));
+      process.exit(1);
+    }
+    projectId = matches[0].id;
+  }
+
+  const startTime = timedStart ?? new Date().toISOString();
 
   const entry = await post<TimeEntry>(`/workspaces/${wsId}/time_entries`, {
     description,
