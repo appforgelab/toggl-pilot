@@ -1,5 +1,7 @@
 import { isApiStatus } from '../api-error.js';
 import { del, get } from '../api.js';
+import { parseEntryId } from '../time-entries.js';
+import { parseOrExit } from '../utils.js';
 
 export const entryDeleteUsage = 'tgp entry-delete <entry_id>';
 
@@ -13,11 +15,11 @@ interface TimeEntry {
 }
 
 export async function entryDelete(args: string[]) {
-  const id = args.find((a) => !a.startsWith('-'));
-  if (args.length !== 1 || !id) {
+  if (args.length !== 1) {
     console.error(`Usage: ${entryDeleteUsage}`);
     process.exit(1);
   }
+  const id = parseOrExit(() => parseEntryId(args[0]));
 
   let entry: TimeEntry;
   try {

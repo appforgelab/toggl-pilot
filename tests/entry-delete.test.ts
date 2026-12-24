@@ -34,7 +34,6 @@ describe('entryDelete command', () => {
     { args: ['100', '', '200'] },
     { args: ['', '100'] },
     { args: ['', '', '100'] },
-    { args: [''] },
   ])('rejects invalid positional args with usage: $args', async ({ args }) => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');

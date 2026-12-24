@@ -28,12 +28,22 @@ See README.md for available commands and usage.
   `gh pr merge <number> --squash --subject "feat: add project-rename (#21)" --body "" --delete-branch`
 - **Run `gh` commands outside the sandbox**. Sandboxed `gh` may report invalid auth
   or fail to reach GitHub even when the host keychain token is valid.
+- **Publishing**: don't assume `npm pack --json` returns an array. npm 12 returned
+  an object keyed by package name here. Verify the packed manifest and hash the
+  tarball itself, as in `scripts/publish.ts`.
 - **Prefer the installed `tgp` CLI** when exercising the tool (`tgp entry-list`, etc.).
   `tsx` is not on PATH; use `tgp` or `npx tsx src/index.ts`. Only drop to a
   one-off script hitting `src/api.ts` directly when no command covers the need
-  (e.g. fetching `/me/time_entries/current`, or a rolling multi-day window —
-  `entry-list` misses entries that started on a previous UTC day, such as
-  overnight runners).
+  (e.g. fetching `/me/time_entries/current`, or a rolling multi-day window).
+  `entry-list` selects entries by their local start day, so today's list excludes
+  timers started yesterday that are still running. Use `getTimeEntriesForDays`
+  in `src/time-entries.ts` for local calendar windows: Toggl's timezone for bare
+  dates is unconfirmed, and a local day isn't always 24 hours.
+- **Historical moves**: `/me/time_entries` rejects start dates older than about
+  three months. Use the Detailed Reports API for older entries and check the
+  running timer separately. Even a project/tag-only bulk edit can recalculate
+  duration from unchanged timestamps. Compare both against a backup. Budget
+  one `tgp project-archive <id>` request per project; bulk PATCH rejects `/active`.
 
 This file describes common mistakes and confusion points that an agent may encounter as
 they work on this project. If you ever encounter something that surprises you or
@@ -87,6 +97,9 @@ Example PR title: `feat: set up version management and workflow (#42)`
   result). Help text must fit in 80 columns (the `Usage:` line is exempt); break
   `description` lines with `\n`.
 
+- **Entry IDs**: validate supplied IDs with `parseEntryId` in `src/time-entries.ts` before
+  any API request. Use the validated string for both lookup and write URLs: a numeric
+  ID from a JSON response can round to a different entry above `Number.MAX_SAFE_INTEGER`.
 - **API errors**: `src/api.ts` throws `ApiError` (status + body). Branch on the status with
   `isApiStatus(e, 404)`, never by matching digits in `e.message` (a body can contain `1404`).
   `ApiError` lives in `src/api-error.ts`, not `src/api.ts`, because tests mock `../src/api.js`

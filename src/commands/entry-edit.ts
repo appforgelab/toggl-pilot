@@ -1,5 +1,6 @@
 import { isApiStatus } from '../api-error.js';
 import { get, put } from '../api.js';
+import { parseEntryId } from '../time-entries.js';
 import {
   parseDuration,
   parseOrExit,
@@ -123,10 +124,10 @@ export function parseArgs(args: string[]): {
   start: string | null;
 } {
   const { positionals, values } = parseCommandLine(args, entryEditOptions);
-  const [id] = positionals;
-  if (positionals.length !== 1 || !id) {
+  if (positionals.length !== 1) {
     throw new Error(USAGE);
   }
+  const id = parseEntryId(positionals[0]);
 
   const description = values.get('--description') ?? null;
   const project = values.get('--project') ?? null;
@@ -230,7 +231,7 @@ export async function entryEdit(args: string[]) {
 
   if (hasEntryChanges || hasTagChanges) {
     updated = await put<TimeEntry>(
-      `/workspaces/${wsId}/time_entries/${entry.id}`,
+      `/workspaces/${wsId}/time_entries/${id}`,
       buildUpdateBody(
         entry,
         nextDescription,
@@ -250,5 +251,5 @@ export async function entryEdit(args: string[]) {
 
   const projectLabel = updated.project_name ? ` [${updated.project_name}]` : '';
   const tagLabel = updated.tags?.length ? ` {${updated.tags.join(', ')}}` : '';
-  console.log(`Updated: ${updated.description}${projectLabel}${tagLabel} (id: ${updated.id})`);
+  console.log(`Updated: ${updated.description}${projectLabel}${tagLabel} (id: ${id})`);
 }

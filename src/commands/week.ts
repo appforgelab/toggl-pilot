@@ -1,7 +1,14 @@
-import { config } from '../config.js';
-import { get } from '../api.js';
-import { formatDate, formatDuration, parseDateValue, parseOptions, parseOrExit, DASH } from '../utils.js';
-import type { CommandOption } from '../types.js';
+import { getReportData, projectLabels } from '../reports.js';
+import { isValidTimeEntryWindow } from '../time-entries.js';
+import {
+  formatDuration,
+  parseDateValue,
+  parseIntegerOffset,
+  parseOptions,
+  parseOrExit,
+  DASH,
+} from '../utils.js';
+import type { CommandOption, TimeEntry } from '../types.js';
 
 export const weekUsage = 'tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v]';
 
@@ -22,18 +29,6 @@ export const weekOptions: CommandOption[] = [
   },
   { short: '-v', long: '--verbose', description: 'Show a per-day breakdown for each project' },
 ];
-
-interface TimeEntry {
-  id: number;
-  description: string;
-  start: string;
-  stop: string | null;
-  duration: number;
-  project_id: number | null;
-  project_name: string | null;
-  tags: string[] | null;
-  workspace_id: number;
-}
 
 export function getWeekBounds(refDate: Date): { monday: Date; sunday: Date; weekNumber: number } {
   const d = new Date(refDate);
@@ -78,15 +73,24 @@ export function parseWeekArgs(args: string[]): { refDate: Date; verbose: boolean
   }
 
   if (weekOffset !== undefined) {
-    const offset = parseInt(weekOffset, 10);
-    if (isNaN(offset)) throw new Error(`Invalid week: ${weekOffset}`);
-    const { monday: currentMonday } = getWeekBounds(new Date());
-    const targetMonday = new Date(currentMonday);
-    targetMonday.setDate(currentMonday.getDate() + offset * 7);
-    return { refDate: targetMonday, verbose };
+    const offset = parseIntegerOffset(weekOffset);
+    if (offset === null) {
+      throw new Error(`Invalid week: ${weekOffset}. Use an integer week offset (e.g. -1).`);
+    }
+    const { monday } = getWeekBounds(new Date());
+    monday.setDate(monday.getDate() + offset * 7);
+    if (!isValidTimeEntryWindow(monday, 7)) {
+      throw new Error(`Invalid week: ${weekOffset}. Use a smaller integer week offset.`);
+    }
+    return { refDate: monday, verbose };
   }
 
-  return { refDate: date === undefined ? new Date() : parseDateValue(date), verbose };
+  if (date === undefined) return { refDate: new Date(), verbose };
+  const refDate = parseDateValue(date);
+  if (!isValidTimeEntryWindow(getWeekBounds(refDate).monday, 7)) {
+    throw new Error(`Invalid date: ${date}. Use a smaller integer day offset.`);
+  }
+  return { refDate, verbose };
 }
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -100,23 +104,22 @@ export function buildProjectDayMap(
   entries: TimeEntry[],
   projectMap: Map<number, string>
 ): Map<string, number[]> {
-  const map = new Map<string, number[]>();
-  const ensure = (key: string) => {
-    if (!map.has(key)) map.set(key, [0, 0, 0, 0, 0, 0, 0]);
-  };
-
+  const byProject = new Map<number | null, number[]>();
   for (const entry of entries) {
     const durationSec =
       entry.duration < 0 ? Math.floor((Date.now() - new Date(entry.start).getTime()) / 1000) : entry.duration;
     const dayIdx = getDayIndex(entry.start);
-    const projectName = entry.project_id
-      ? (projectMap.get(entry.project_id) ?? entry.project_name ?? DASH)
-      : DASH;
-    ensure(projectName);
-    map.get(projectName)![dayIdx] += durationSec;
+    const row = byProject.get(entry.project_id) ?? [0, 0, 0, 0, 0, 0, 0];
+    row[dayIdx] += durationSec;
+    byProject.set(entry.project_id, row);
   }
 
-  return map;
+  const labels = projectLabels(entries, projectMap);
+  const rows = new Map<string, number[]>();
+  for (const [id, row] of byProject) {
+    rows.set(id === null ? DASH : labels.get(id)!, row);
+  }
+  return rows;
 }
 
 function padRight(s: string, width: number): string {
@@ -205,20 +208,8 @@ export function renderVerboseMatrix(
 export async function week(args: string[]) {
   const { refDate, verbose } = parseOrExit(() => parseWeekArgs(args));
   const { monday, sunday, weekNumber } = getWeekBounds(refDate);
-  const startStr = formatDate(monday);
-  const endStr = formatDate(new Date(sunday.getTime() + 86400000));
 
-  const wsId = await config.getWorkspaceId();
-  const timeEntries = await get<TimeEntry[]>(`/me/time_entries?start_date=${startStr}&end_date=${endStr}`);
-
-  const projectIds = [...new Set(timeEntries.filter((e) => e.project_id).map((e) => e.project_id!))];
-  const projectMap = new Map<number, string>();
-  if (projectIds.length > 0) {
-    const projects = await get<{ id: number; name: string }[]>(`/workspaces/${wsId}/projects`);
-    for (const p of projects) {
-      if (projectIds.includes(p.id)) projectMap.set(p.id, p.name);
-    }
-  }
+  const { timeEntries, projectMap } = await getReportData(monday, 7);
 
   if (timeEntries.length === 0) {
     console.log(
@@ -233,19 +224,16 @@ export async function week(args: string[]) {
     return;
   }
 
-  const totals = new Map<string, number>();
+  const labels = projectLabels(timeEntries, projectMap);
+  const totals = new Map<number, number>();
   let grandTotal = 0;
 
   for (const entry of timeEntries) {
     const durationSec =
       entry.duration < 0 ? Math.floor((Date.now() - new Date(entry.start).getTime()) / 1000) : entry.duration;
 
-    const projectName = entry.project_id
-      ? (projectMap.get(entry.project_id) ?? entry.project_name ?? DASH)
-      : DASH;
-
-    if (projectName !== DASH) {
-      totals.set(projectName, (totals.get(projectName) ?? 0) + durationSec);
+    if (entry.project_id !== null) {
+      totals.set(entry.project_id, (totals.get(entry.project_id) ?? 0) + durationSec);
     }
     grandTotal += durationSec;
   }
@@ -254,11 +242,12 @@ export async function week(args: string[]) {
 
   if (totals.size > 0) {
     const maxNameLen = Math.max(
-      [...totals.keys()].reduce((m, n) => Math.max(m, n.length), 0),
+      [...labels.values()].reduce((m, n) => Math.max(m, n.length), 0),
       'Total'.length
     );
     const maxDurLen = Math.max(...[...totals.values(), grandTotal].map((s) => formatDuration(s).length));
-    for (const [name, secs] of totals) {
+    for (const [id, secs] of totals) {
+      const name = labels.get(id)!;
       console.log(`${name.padEnd(maxNameLen + 2)}${formatDuration(secs).padStart(maxDurLen)}`);
     }
     console.log(`${'─'.repeat(maxNameLen + 2 + maxDurLen)}`);

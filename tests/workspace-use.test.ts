@@ -4,7 +4,8 @@ vi.mock('../src/api.js', () => ({
   get: vi.fn(),
 }));
 
-vi.mock('../src/config.js', () => ({
+vi.mock('../src/config.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/config.js')>()),
   setConfigVar: vi.fn(),
 }));
 
@@ -62,18 +63,27 @@ describe('workspaceUse command', () => {
     errSpy.mockRestore();
   });
 
-  it('exits on non-numeric id', async () => {
-    const exitSpy = mockExit();
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it.each(['abc', ' ', ' 12', '12 ', '0', '-1', '+1', '1.5', '1.0', '1e3', '0x10', '9007199254740993'])(
+    'rejects %j before checking membership or saving config',
+    async (raw) => {
+      const exitSpy = mockExit();
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockedGet.mockResolvedValue([]);
 
-    await expect(workspaceUse(['abc'])).rejects.toThrow('exit');
-
-    expect(errSpy).toHaveBeenCalledWith('Invalid workspace ID: abc. Must be a number.');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    expect(mockedGet).not.toHaveBeenCalled();
-    exitSpy.mockRestore();
-    errSpy.mockRestore();
-  });
+      try {
+        await expect(workspaceUse([raw])).rejects.toThrow('exit');
+        expect(mockedGet).not.toHaveBeenCalled();
+        expect(mockedSetConfigVar).not.toHaveBeenCalled();
+        expect(errSpy).toHaveBeenCalledWith(
+          'Invalid workspace ID. Use decimal digits only (1 to 9007199254740991).'
+        );
+        expect(exitSpy).toHaveBeenCalledWith(1);
+      } finally {
+        exitSpy.mockRestore();
+        errSpy.mockRestore();
+      }
+    }
+  );
 
   it('exits when workspace id is not found', async () => {
     mockedGet.mockResolvedValue([{ id: 12345, name: 'My Workspace' }]);
@@ -92,18 +102,21 @@ describe('workspaceUse command', () => {
     errSpy.mockRestore();
   });
 
-  it('saves workspace id and prints confirmation', async () => {
-    mockedGet.mockResolvedValue([
-      { id: 12345, name: 'My Workspace' },
-      { id: 67890, name: 'Client Workspace' },
-    ]);
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  it.each(['67890', '00067890'])(
+    'saves the matching workspace ID for %s and prints confirmation',
+    async (raw) => {
+      mockedGet.mockResolvedValue([
+        { id: 12345, name: 'My Workspace' },
+        { id: 67890, name: 'Client Workspace' },
+      ]);
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-    await workspaceUse(['67890']);
+      await workspaceUse([raw]);
 
-    expect(mockedGet).toHaveBeenCalledWith('/me/workspaces');
-    expect(mockedSetConfigVar).toHaveBeenCalledWith('TOGGL_WORKSPACE_ID', '67890');
-    expect(logSpy).toHaveBeenCalledWith('Active workspace set to: Client Workspace (67890)');
-    logSpy.mockRestore();
-  });
+      expect(mockedGet).toHaveBeenCalledWith('/me/workspaces');
+      expect(mockedSetConfigVar).toHaveBeenCalledWith('TOGGL_WORKSPACE_ID', '67890');
+      expect(logSpy).toHaveBeenCalledWith('Active workspace set to: Client Workspace (67890)');
+      logSpy.mockRestore();
+    }
+  );
 });
