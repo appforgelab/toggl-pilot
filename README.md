@@ -113,4 +113,4 @@ See [docs/configuration.md](docs/configuration.md) for details.
 
 ## License
 
-[MIT](LICENSE) · Made by [Stefano Locati](https://www.linkedin.com/in/stivlo/)
+[MIT](LICENSE) · Created by [Stefano Locati](https://www.linkedin.com/in/stivlo/) · [Contributors](https://github.com/appforgelab/toggl-pilot/graphs/contributors)

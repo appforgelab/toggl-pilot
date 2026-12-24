@@ -31,8 +31,12 @@ The release uses two manual workflows.
 #### Step 2: Review & Merge
 
 1. Review the PR (package.json + package-lock.json version bump)
-2. Edit the draft release notes if needed (at Releases → draft)
-3. Merge the PR
+2. Review the generated release notes under **Releases → draft** and edit as needed.
+3. For each change in the draft, check the merged PR and credit external contributors by
+   GitHub handle and PR number. The number in the commit subject may refer to an issue.
+   For example:
+   `Validate track and entry-edit input before spending API quota. Thanks to @jay23606 (#312).`
+4. Merge the PR
 
 #### Step 3: Publish
 
