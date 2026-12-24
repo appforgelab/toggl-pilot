@@ -1,8 +1,8 @@
 import { isApiStatus } from '../api-error.js';
 import { get, post } from '../api.js';
-import { getTimeEntriesForDays } from '../time-entries.js';
+import { getTimeEntriesForDays, parseEntryId } from '../time-entries.js';
 import type { TimeEntry } from '../types.js';
-import { formatDate } from '../utils.js';
+import { formatDate, parseOrExit } from '../utils.js';
 
 export const resumeUsage = 'tgp resume [<entry_id>]';
 
@@ -93,11 +93,11 @@ async function resumeById(rawId: string): Promise<void> {
 }
 
 export async function resume(args: string[]) {
-  const positional = args.filter((a) => !a.startsWith('-'));
-  if (args.some((a) => a.startsWith('-')) || positional.length > 1) {
+  if (args.length > 1) {
     console.error(`Usage: ${resumeUsage}`);
     process.exit(1);
   }
+  const id = args.length === 1 ? parseOrExit(() => parseEntryId(args[0])) : undefined;
 
   const current = await get<TimeEntry | null>('/me/time_entries/current');
   if (current) {
@@ -108,8 +108,8 @@ export async function resume(args: string[]) {
     return;
   }
 
-  if (positional.length === 1) {
-    await resumeById(positional[0]);
+  if (id !== undefined) {
+    await resumeById(id);
   } else {
     await resumeLatest();
   }

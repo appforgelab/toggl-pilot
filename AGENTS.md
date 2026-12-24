@@ -89,6 +89,9 @@ Example PR title: `feat: set up version management and workflow (#42)`
   result). Help text must fit in 80 columns (the `Usage:` line is exempt); break
   `description` lines with `\n`.
 
+- **Entry IDs**: validate supplied IDs with `parseEntryId` in `src/time-entries.ts` before
+  any API request. Use the validated string for both lookup and write URLs: a numeric
+  ID from a JSON response can round to a different entry above `Number.MAX_SAFE_INTEGER`.
 - **API errors**: `src/api.ts` throws `ApiError` (status + body). Branch on the status with
   `isApiStatus(e, 404)`, never by matching digits in `e.message` (a body can contain `1404`).
   `ApiError` lives in `src/api-error.ts`, not `src/api.ts`, because tests mock `../src/api.js`
