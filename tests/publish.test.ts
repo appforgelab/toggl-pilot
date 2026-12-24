@@ -8,13 +8,15 @@ import { publish } from '../scripts/publish.js';
 
 const command = vi.hoisted(() => vi.fn<(file: string, args: string[]) => string>());
 vi.mock('node:child_process', () => ({ execFileSync: command }));
-vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn() }));
+vi.mock('node:timers/promises', () => ({
+  setTimeout: async (ms: number) => vi.setSystemTime(Date.now() + ms),
+}));
 
 const sha = 'a'.repeat(40);
 const tag = `v${version}`;
 const ref = `refs/tags/${tag}`;
 const integrity = 'sha512-' + createHash('sha512').update('packed bytes').digest('base64');
-const registry = vi.fn<() => Promise<Response>>();
+const registry = vi.fn<typeof fetch>();
 let dir: string;
 let tarball: string;
 let remote: string;
@@ -32,6 +34,8 @@ function metadata(digest?: string) {
 
 describe('publish recovery', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(0);
     dir = mkdtempSync(join(tmpdir(), 'tgp-publish-'));
     tarball = join(dir, `${name}-${version}.tgz`);
     writeFileSync(tarball, 'packed bytes');
@@ -71,6 +75,8 @@ describe('publish recovery', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
@@ -79,16 +85,51 @@ describe('publish recovery', () => {
   it('tags, publishes the checked tarball, and verifies npm before publishing the draft', async () => {
     registry.mockResolvedValueOnce(metadata()).mockResolvedValueOnce(metadata(integrity));
     await publish(tarball);
+    expect(Date.now()).toBe(0);
     expect(writes).toEqual(['git', 'npm', 'gh']);
   });
 
-  it('rechecks a delayed npm listing without repeating publication', async () => {
+  it('keeps checking a late listing for up to two minutes without repeating publication', async () => {
+    const reads: number[] = [];
+    registry.mockResolvedValueOnce(metadata()).mockImplementation(async () => {
+      reads.push(Date.now());
+      return metadata(Date.now() >= 110_000 ? integrity : undefined);
+    });
+    await publish(tarball);
+    expect(reads).toEqual([0, 2000, 7000, 17_000, 32_000, 62_000, 92_000, 115_000]);
+    expect(writes).toEqual(['git', 'npm', 'gh']);
+  });
+
+  it('retries network errors, timeouts and 5xx responses only after upload', async () => {
     registry
       .mockResolvedValueOnce(metadata())
-      .mockResolvedValueOnce(metadata())
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(metadata(integrity));
     await publish(tarball);
+    expect(Date.now()).toBe(17_000);
     expect(writes).toEqual(['git', 'npm', 'gh']);
+  });
+
+  it.each([401, 403, 404])('stops immediately on HTTP %i during verification', async (status) => {
+    registry.mockResolvedValueOnce(metadata()).mockResolvedValueOnce(new Response(null, { status }));
+    await expect(publish(tarball)).rejects.toThrow(String(status));
+    expect(registry).toHaveBeenCalledTimes(2);
+    expect(writes).toEqual(['git', 'npm']);
+  });
+
+  it('counts time spent on registry requests against the verification deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    registry.mockResolvedValueOnce(metadata()).mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 5000);
+      return metadata();
+    });
+    await expect(publish(tarball)).rejects.toThrow(/verify npm/i);
+    expect(Date.now()).toBe(120_000);
+    expect(timeout).toHaveBeenLastCalledWith(5000);
+    expect(registry.mock.lastCall?.[1]?.signal).toBe(timeout.mock.results.at(-1)?.value);
+    expect(writes).toEqual(['git', 'npm']);
   });
 
   it('resumes after tagging, including a matching annotated tag', async () => {
@@ -164,6 +205,7 @@ describe('publish recovery', () => {
   it.each([404, 403, 500])('never treats a registry %i as an absent version', async (status) => {
     registry.mockResolvedValueOnce(new Response(null, { status }));
     await expect(publish(tarball)).rejects.toThrow(String(status));
+    expect(registry).toHaveBeenCalledTimes(1);
     expect(writes).toEqual([]);
   });
 
@@ -173,12 +215,10 @@ describe('publish recovery', () => {
     expect(writes).toEqual([]);
   });
 
-  it.each([undefined, 'sha512-other'])(
-    'leaves the draft alone if npm returns %s after publish',
-    async (digest) => {
-      registry.mockResolvedValueOnce(metadata()).mockResolvedValueOnce(metadata(digest));
-      await expect(publish(tarball)).rejects.toThrow(/npm/i);
-      expect(writes).toEqual(['git', 'npm']);
-    }
-  );
+  it('stops immediately on an integrity mismatch after upload', async () => {
+    registry.mockResolvedValueOnce(metadata()).mockResolvedValueOnce(metadata('sha512-other'));
+    await expect(publish(tarball)).rejects.toThrow(/integrity/i);
+    expect(registry).toHaveBeenCalledTimes(2);
+    expect(writes).toEqual(['git', 'npm']);
+  });
 });
