@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { get } from '../api.js';
-import { getTimeEntriesForDays } from '../time-entries.js';
+import { getTimeEntriesForDays, isValidTimeEntryWindow } from '../time-entries.js';
 import type { CommandOption } from '../types.js';
 import {
   formatDate,
@@ -28,7 +28,12 @@ const USAGE = `Usage: ${entryListUsage}`;
 
 export function parseArgs(args: string[]): Date {
   const date = parseOptions(args, entryListOptions, USAGE).values.get('--date');
-  return date === undefined ? new Date() : parseDateValue(date);
+  if (date === undefined) return new Date();
+  const day = parseDateValue(date);
+  if (!isValidTimeEntryWindow(day, 1)) {
+    throw new Error(`Invalid date: ${date}. Use a smaller integer day offset.`);
+  }
+  return day;
 }
 
 export async function entryList(args: string[]) {

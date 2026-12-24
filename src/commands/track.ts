@@ -6,6 +6,7 @@ import {
   buildStartTime,
   parseOrExit,
   localYesterdayDate,
+  parseCalendarDate,
   formatDate,
   parseCommandLine,
 } from '../utils.js';
@@ -31,16 +32,6 @@ export const trackOptions: CommandOption[] = [
     description: 'YYYY-MM-DD or "yesterday" (requires --at and --dur)',
   },
 ];
-
-function isValidCalendarDate(s: string): boolean {
-  const match = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return false;
-  const y = parseInt(match[1], 10);
-  const m = parseInt(match[2], 10);
-  const d = parseInt(match[3], 10);
-  const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
-}
 
 interface Project {
   id: number;
@@ -114,7 +105,7 @@ export async function track(args: string[]) {
 
   const resolvedDate = rawDate === 'yesterday' ? formatDate(localYesterdayDate()) : rawDate;
 
-  if (resolvedDate !== null && !isValidCalendarDate(resolvedDate)) {
+  if (resolvedDate !== null && !parseCalendarDate(resolvedDate)) {
     console.error(`Invalid date: ${rawDate}. Use YYYY-MM-DD or "yesterday".`);
     process.exit(1);
   }

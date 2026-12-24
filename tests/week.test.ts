@@ -121,8 +121,8 @@ describe('parseWeekArgs', () => {
     expect(formatDate(resultMonday)).toBe(formatDate(expectedMonday));
   });
 
-  it('parses --week 2 (future week)', () => {
-    const { refDate } = parseWeekArgs(['--week', '2']);
+  it.each(['2', '+2'])('parses --week %s (future week)', (offset) => {
+    const { refDate } = parseWeekArgs(['--week', offset]);
     const { monday: resultMonday } = getWeekBounds(refDate);
     const { monday: currentMonday } = getWeekBounds(new Date());
     const expectedMonday = new Date(currentMonday);
@@ -140,9 +140,12 @@ describe('parseWeekArgs', () => {
     expect(() => parseWeekArgs(['-d', 'not-a-date'])).toThrow('Invalid date');
   });
 
-  it('throws on non-integer --week value', () => {
-    expect(() => parseWeekArgs(['--week', 'abc'])).toThrow('Invalid week');
-  });
+  it.each(['abc', '1oops', '1.5', '-1.5', '1e2', ' 1', '0x10', '999999999', '9007199254740992'])(
+    'rejects invalid week offset %j',
+    (offset) => {
+      expect(() => parseWeekArgs(['--week', offset])).toThrow('Invalid week');
+    }
+  );
 
   it('rejects unknown flags', () => {
     expect(() => parseWeekArgs(['--json'])).toThrow(

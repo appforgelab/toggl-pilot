@@ -340,9 +340,16 @@ describe('parseDateValue', () => {
     expect(() => parseDateValue(offset)).toThrow('Invalid date');
   });
 
-  it('throws on invalid date', () => {
-    expect(() => parseDateValue('not-a-date')).toThrow('Invalid date');
+  it('accepts a leap day at local noon', () => {
+    expect(parseDateValue('2024-02-29')).toEqual(new Date(2024, 1, 29, 12));
   });
+
+  it.each(['not-a-date', '2026-02', '2026-02-30', '2025-02-29', '2026-04-31', '2026-01-01junk'])(
+    'rejects invalid calendar date %s',
+    (date) => {
+      expect(() => parseDateValue(date)).toThrow('Invalid date');
+    }
+  );
 });
 
 describe('localDateWithOffset across DST', () => {
