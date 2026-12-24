@@ -1,5 +1,6 @@
 import { get } from '../api.js';
-import { setConfigVar } from '../config.js';
+import { parseWorkspaceId, setConfigVar } from '../config.js';
+import { parseOrExit } from '../utils.js';
 
 export const workspaceUseUsage = 'tgp workspace-use <workspace_id>';
 
@@ -15,11 +16,7 @@ export async function workspaceUse(args: string[]) {
     process.exit(1);
   }
 
-  const id = Number(raw);
-  if (!Number.isInteger(id)) {
-    console.error(`Invalid workspace ID: ${raw}. Must be a number.`);
-    process.exit(1);
-  }
+  const id = parseOrExit(() => parseWorkspaceId(raw));
 
   const list = await get<Workspace[]>('/me/workspaces');
   const workspace = list.find((w) => w.id === id);

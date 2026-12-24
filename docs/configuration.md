@@ -28,8 +28,15 @@ TOGGL_API_TOKEN=your_token_here
 TOGGL_WORKSPACE_ID=123456
 ```
 
-`TOGGL_WORKSPACE_ID` is optional; without it, `tgp` uses your default
-workspace.
+`TOGGL_WORKSPACE_ID` is optional. Use decimal digits only, from `1` to
+`9007199254740991`. Leading zeros are allowed.
+
+Commands that need the active workspace use your default workspace only when
+the setting is absent from both sources. An empty or invalid environment
+variable blocks the saved setting. Fix or unset it in your environment;
+[`tgp workspace-use`](workspace-use.md) only updates the config file.
+If the saved setting is invalid, correct it with `tgp workspace-use` or remove
+it to use the default.
 
 ## Setup
 
