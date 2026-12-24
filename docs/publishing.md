@@ -36,14 +36,31 @@ The release uses two manual workflows.
 
 #### Step 3: Publish
 
-1. Go to **Actions → Publish → Run workflow**
-2. The workflow reads the version from `package.json` — no input needed
-3. The workflow will:
-   - Read the version from `package.json`
-   - Run all checks (typecheck, lint, test, format)
-   - Create and push the git tag
-   - Build and publish to npm
-   - Mark the draft GitHub Release as published
+1. Go to **Actions → Publish → Run workflow** and select `main` after merging the version bump.
+2. The workflow runs checks, builds once, packs the CLI and runs `--help` from the unpacked tarball.
+3. It checks the package name, version and binary against the intended release, then looks up the
+   GitHub Release, remote tag and npm version before making any remote changes.
+4. It pushes the tag for the workflow commit and publishes the tested tarball without rebuilding.
+   Only after verifying the tag and npm's SHA-512 integrity does it publish the reviewed draft.
+
+#### Recover a failed Publish run
+
+Open the **original Publish run** and choose **Re-run failed jobs**. This uses the original commit
+even if `main` has advanced. Do not run Prepare Release again or delete a tag to unblock a retry.
+Only one Publish run executes at a time.
+
+- **Checks, build or packaging failed:** no new tag was pushed. Retry transient failures.
+  If a code fix is needed, merge it and start a new Publish run only if nothing was tagged or published.
+- **Tag pushed, npm missing:** the run reuses the tag if it points to the same commit and publishes the tarball.
+- **npm upload succeeded or its outcome is uncertain:** check that the version is visible on npm before retrying.
+  The run skips uploading when the rebuilt tarball matches npm and finishes the draft.
+- **Already complete:** a matching tag, matching npm package and public GitHub Release need no changes.
+
+If a lookup fails, restore access or wait for the service to recover, then retry. A registry error
+(including a package-level 404) is not evidence that a version is absent.
+If the draft is missing, check the prepared release and its notes. If a tag points elsewhere, the package
+integrity differs, or a published release is missing an earlier step, stop and investigate the original
+run and artifacts. Never move a tag or overwrite a published version; use a new version for corrected contents.
 
 ### Prerequisites
 
