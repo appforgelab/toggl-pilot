@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/api.js', () => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../src/config.js', () => ({
+  hasConfig: () => true,
   config: { getWorkspaceId: vi.fn().mockResolvedValue(123) },
 }));
 
 import { get, post } from '../src/api.js';
+import { main } from '../src/cli.js';
 import { entryList } from '../src/commands/entry-list.js';
 import { resume } from '../src/commands/resume.js';
 import { week } from '../src/commands/week.js';
+import { config } from '../src/config.js';
 import type { TimeEntry } from '../src/types.js';
 
 function entry(id: number, start: string, duration = 3600): TimeEntry {
@@ -36,6 +39,33 @@ describe('local time-entry windows', () => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['entry-list', '-d', '2026-02-30', /Invalid date: .*Use YYYY-MM-DD/],
+    ['entry-list', '-d', '999999999', /Invalid date: .*integer day offset/],
+    ['week', '--date', '2025-02-29', /Invalid date: .*Use YYYY-MM-DD/],
+    ['week', '-w', '1oops', /Invalid week: .*integer/],
+    ['week', '--week', '1.5', /Invalid week: .*integer/],
+    ['week', '-w', '999999999', /Invalid week: .*smaller integer week offset/],
+    // The reference day exists, but the report would end beyond the Date limit.
+    ['entry-list', '-d', '99979423', /Invalid date: .*integer day offset/],
+    ['week', '-w', '14282774', /Invalid week: .*smaller integer week offset/],
+    ['week', '-d', '99979418', /Invalid date: .*integer day offset/],
+  ] as const)('rejects %s %s %s before any request', async (command, flag, value, message) => {
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
+    vi.setSystemTime(new Date('2026-05-04T12:00:00'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(process, 'exit').mockImplementation((code) => {
+      throw new Error(`exit ${code}`);
+    });
+    vi.mocked(get).mockResolvedValue([]);
+
+    await expect(main([command, flag, value])).rejects.toThrow('exit 1');
+
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(message));
+    expect(config.getWorkspaceId).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
   });
 
   it.each([

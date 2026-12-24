@@ -1,7 +1,14 @@
 import { config } from '../config.js';
 import { get } from '../api.js';
-import { getTimeEntriesForDays } from '../time-entries.js';
-import { formatDuration, parseDateValue, parseOptions, parseOrExit, DASH } from '../utils.js';
+import { getTimeEntriesForDays, isValidTimeEntryWindow } from '../time-entries.js';
+import {
+  formatDuration,
+  parseDateValue,
+  parseIntegerOffset,
+  parseOptions,
+  parseOrExit,
+  DASH,
+} from '../utils.js';
 import type { CommandOption } from '../types.js';
 
 export const weekUsage = 'tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v]';
@@ -79,15 +86,24 @@ export function parseWeekArgs(args: string[]): { refDate: Date; verbose: boolean
   }
 
   if (weekOffset !== undefined) {
-    const offset = parseInt(weekOffset, 10);
-    if (isNaN(offset)) throw new Error(`Invalid week: ${weekOffset}`);
-    const { monday: currentMonday } = getWeekBounds(new Date());
-    const targetMonday = new Date(currentMonday);
-    targetMonday.setDate(currentMonday.getDate() + offset * 7);
-    return { refDate: targetMonday, verbose };
+    const offset = parseIntegerOffset(weekOffset);
+    if (offset === null) {
+      throw new Error(`Invalid week: ${weekOffset}. Use an integer week offset (e.g. -1).`);
+    }
+    const { monday } = getWeekBounds(new Date());
+    monday.setDate(monday.getDate() + offset * 7);
+    if (!isValidTimeEntryWindow(monday, 7)) {
+      throw new Error(`Invalid week: ${weekOffset}. Use a smaller integer week offset.`);
+    }
+    return { refDate: monday, verbose };
   }
 
-  return { refDate: date === undefined ? new Date() : parseDateValue(date), verbose };
+  if (date === undefined) return { refDate: new Date(), verbose };
+  const refDate = parseDateValue(date);
+  if (!isValidTimeEntryWindow(getWeekBounds(refDate).monday, 7)) {
+    throw new Error(`Invalid date: ${date}. Use a smaller integer day offset.`);
+  }
+  return { refDate, verbose };
 }
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

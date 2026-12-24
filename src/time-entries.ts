@@ -9,14 +9,25 @@ export function parseEntryId(id: string): string {
   return id;
 }
 
-/** Fetch entries starting in consecutive local calendar days, including the first day. */
-export async function getTimeEntriesForDays(firstDay: Date, days: number): Promise<TimeEntry[]> {
+function timeEntryBounds(firstDay: Date, days: number): { start: Date; end: Date } {
   const year = firstDay.getFullYear();
   const month = firstDay.getMonth();
   const day = firstDay.getDate();
   // Local midnights can be 23 or 25 hours apart. Send explicit instants, not bare dates.
   const start = new Date(year, month, day);
   const end = new Date(year, month, day + days);
+  return { start, end };
+}
+
+export function isValidTimeEntryWindow(firstDay: Date, days: number): boolean {
+  const { start, end } = timeEntryBounds(firstDay, days);
+  // Either midnight can overflow, and the Date constructor maps years 0–99 to 1900–1999.
+  return start.getFullYear() === firstDay.getFullYear() && end > start;
+}
+
+/** Fetch entries starting in consecutive local calendar days, including the first day. */
+export async function getTimeEntriesForDays(firstDay: Date, days: number): Promise<TimeEntry[]> {
+  const { start, end } = timeEntryBounds(firstDay, days);
   const entries = await get<TimeEntry[]>(
     `/me/time_entries?start_date=${start.toISOString()}&end_date=${end.toISOString()}`
   );

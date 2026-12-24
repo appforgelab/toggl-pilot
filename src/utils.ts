@@ -151,21 +151,33 @@ export function localYesterdayDate(): Date {
   return localDateWithOffset(-1);
 }
 
+export function parseCalendarDate(value: string): Date | null {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(year, month, day, 12);
+  // Date rolls impossible days forward instead of rejecting them.
+  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
+  return date;
+}
+
+export function parseIntegerOffset(value: string): number | null {
+  if (!/^[+-]?\d+$/.test(value)) return null;
+  const offset = Number(value);
+  return Number.isSafeInteger(offset) ? offset : null;
+}
+
 /**
  * Parse a date value: YYYY-MM-DD, "yesterday", or an integer day offset from
  * today (e.g. -2). Relative values use the local calendar date, at noon.
  */
 export function parseDateValue(val: string): Date {
   if (val === 'yesterday') return localYesterdayDate();
-  if (/^[+-]?\d+$/.test(val)) {
-    const offsetDays = Number(val);
-    if (Number.isSafeInteger(offsetDays)) {
-      const date = localDateWithOffset(offsetDays);
-      if (!isNaN(date.getTime())) return date;
-    }
-  }
-  const d = new Date(val + 'T12:00:00');
-  if (!isNaN(d.getTime())) return d;
+  const offset = parseIntegerOffset(val);
+  const date = offset === null ? parseCalendarDate(val) : localDateWithOffset(offset);
+  if (date && !isNaN(date.getTime())) return date;
   throw new Error(`Invalid date: ${val}. Use YYYY-MM-DD, "yesterday", or an integer day offset (e.g. -2).`);
 }
 
