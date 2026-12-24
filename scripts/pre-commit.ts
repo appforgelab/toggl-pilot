@@ -1,54 +1,16 @@
-import { execSync, execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
-function getStagedFiles(): string[] {
-  const output = execSync('git diff --cached --name-only --diff-filter=ACM', {
-    encoding: 'utf8',
-  });
+// Formatting and re-adding whole files would include deliberately unstaged edits.
+for (const check of ['format:check', 'lint', 'lint:md']) {
+  console.log(`Running ${check}...`);
+  const result = spawnSync(`npm run ${check}`, { shell: true, stdio: 'inherit' });
+  if (result.status === 0) continue;
 
-  return output
-    .split(/\r?\n/)
-    .map((file) => file.trim())
-    .filter(Boolean);
-}
-
-function restage(files: string[], cwd: string): void {
-  if (files.length === 0) {
-    return;
+  if (result.error) {
+    console.error(result.error.message);
+  } else if (check === 'format:check' && result.status === 1) {
+    console.error('Run "npm run format", review the changes, and stage only the intended edits.');
   }
-
-  execFileSync('git', ['add', '--', ...files], { stdio: 'inherit', cwd });
-}
-
-function main(): void {
-  const repoRoot = execSync('git rev-parse --show-toplevel', {
-    encoding: 'utf8',
-  }).trim();
-  const staged = getStagedFiles();
-
-  console.log('Running format...');
-  execSync('npm run format', { stdio: 'inherit', cwd: repoRoot });
-  restage(staged, repoRoot);
-
-  console.log('Running lint...');
-  execSync('npm run lint', { stdio: 'inherit', cwd: repoRoot });
-
-  console.log('Running markdown lint...');
-  execSync('npm run lint:md', { stdio: 'inherit', cwd: repoRoot });
-}
-
-try {
-  main();
-} catch (error) {
-  if (error && typeof error === 'object') {
-    if ('stdout' in error && error.stdout) {
-      process.stdout.write(error.stdout as Buffer);
-    }
-    if ('stderr' in error && error.stderr) {
-      process.stderr.write(error.stderr as Buffer);
-    }
-    if ('status' in error && typeof error.status === 'number') {
-      process.exit(error.status);
-    }
-  }
-  process.exit(1);
+  process.exitCode = result.status ?? 1;
+  break;
 }
