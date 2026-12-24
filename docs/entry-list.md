@@ -1,6 +1,6 @@
 # `entry-list` — List Time Entries
 
-Lists all time entries for a given day with totals by project.
+Lists a day's time entries and project totals for the [active workspace](workspace-use.md) only.
 
 ## Usage
 
@@ -44,6 +44,10 @@ Time entries for 2026-04-29
 | Description | Entry description                             |
 | Tags        | Comma-separated tags in curly braces, or `—`  |
 | Project     | Project name, or `—` if unassigned            |
+
+Projects with the same name in the report show their IDs, for example `Shared (#11)` and `Shared (#22)`.
+If no name is available, `Unknown project (#99)` still gets its own subtotal. Unassigned entries count
+toward the grand total only.
 
 ## Running Entries
 

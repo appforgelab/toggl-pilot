@@ -1,6 +1,7 @@
 # `week` — Weekly Summary
 
-Shows project totals for any week (Monday–Sunday). Defaults to the current week.
+Shows project totals for the [active workspace](workspace-use.md) only, for any week (Monday–Sunday).
+Defaults to the current week.
 
 ## Usage
 
@@ -59,6 +60,8 @@ Daily Total     3h45m  5h00m  4h00m  3h30m  7h30m      -      -   23h45m
 - Weeks run Monday through Sunday
 - Displays ISO week number and date range
 - Running timers are included with a live-calculated duration
+- Projects with the same name in the report show their IDs, e.g. `Shared (#11)` and `Shared (#22)`
+- If no name is available, the project still has its own row, e.g. `Unknown project (#99)`
 - Entries without a project are excluded from per-project totals but included in the grand total
 - In verbose mode, entries without a project appear as `—` and are sorted last
 - Column widths are calculated dynamically based on the widest value in each column
