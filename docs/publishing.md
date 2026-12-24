@@ -32,10 +32,8 @@ The release uses two manual workflows.
 
 1. Review the PR (package.json + package-lock.json version bump)
 2. Review the generated release notes under **Releases → draft** and edit as needed.
-3. For each change in the draft, check the merged PR and credit external contributors by
-   GitHub handle and PR number. The number in the commit subject may refer to an issue.
-   For example:
-   `Validate track and entry-edit input before spending API quota. Thanks to @jay23606 (#312).`
+3. If the release has external contributors, add a **Contributors** section to the draft
+   listing each GitHub handle once.
 4. Merge the PR
 
 #### Step 3: Publish
