@@ -12,6 +12,7 @@ vi.mock('../src/config.js', () => ({
 }));
 
 import { get, post } from '../src/api.js';
+import { config } from '../src/config.js';
 import { track } from '../src/commands/track.js';
 
 const mockedGet = vi.mocked(get);
@@ -20,6 +21,55 @@ const mockedPost = vi.mocked(post);
 describe('track command', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('validates local input before any request', async () => {
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const cases: Array<{ args: string[]; message: string }> = [
+      { args: ['Work', '-p', 'Project', '--at', '09:00'], message: 'Both --at and --dur' },
+      { args: ['Work', '-p', 'Project', '--dur', '30m'], message: 'Both --at and --dur' },
+      { args: ['Work', '-p', 'Project', '--date', 'yesterday'], message: '--date requires both' },
+      {
+        args: ['Work', '-p', 'Project', '--at', '09:00', '--dur', '30m', '--date', 'foo'],
+        message: 'Invalid date: foo',
+      },
+      {
+        args: ['Work', '-p', 'Project', '--at', '09:00', '--dur', '30m', '--date', '2025-02-31'],
+        message: 'Invalid date: 2025-02-31',
+      },
+      {
+        args: ['Work', '-p', 'Project', '--at', '09:00', '--dur', '30m', '--date', '06-15-2025'],
+        message: 'Invalid date: 06-15-2025',
+      },
+      { args: ['Work', '-p', 'Project', '--at', '25:00', '--dur', '30m'], message: 'Invalid time: 25:00' },
+      { args: ['Work', '-p', 'Project', '--at', '09:00', '--dur', 'abc'], message: 'Invalid duration: abc' },
+    ];
+
+    try {
+      for (const { args, message } of cases) {
+        errorSpy.mockClear();
+        exitSpy.mockClear();
+
+        const error = await track(args).then(
+          () => undefined,
+          (e: Error) => e
+        );
+
+        expect(error, `args: ${args.join(' ')}`).toBeDefined();
+        const printed = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
+        expect(`${printed}\n${error?.message}`, `args: ${args.join(' ')}`).toContain(message);
+        expect(config.getWorkspaceId).not.toHaveBeenCalled();
+        expect(mockedGet).not.toHaveBeenCalled();
+        expect(mockedPost).not.toHaveBeenCalled();
+      }
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
   });
 
   it.each([

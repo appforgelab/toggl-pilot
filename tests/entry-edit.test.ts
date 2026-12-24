@@ -30,6 +30,28 @@ describe('entryEdit command', () => {
     vi.clearAllMocks();
   });
 
+  it('validates local input before any request', async () => {
+    const cases: Array<{ args: string[]; message: string }> = [
+      { args: ['100', '--dur', 'abc'], message: 'Invalid duration: abc' },
+      { args: ['100', '-p', 'Missing', '--dur', 'abc'], message: 'Invalid duration: abc' },
+      { args: ['100', '--start', '2025-06-15T09:00:00Z', '--dur', 'abc'], message: 'Invalid duration: abc' },
+      { args: ['100', '--start', '25:00'], message: 'Invalid time: 25:00' },
+      { args: ['100', '-p', 'Dev-Pilot', '--start', '2025-06-15 09:00'], message: 'Invalid start time' },
+      { args: ['100', '--start', '2025-02-30T09:00:00Z'], message: 'Invalid start time' },
+    ];
+
+    for (const { args, message } of cases) {
+      const error = await entryEdit(args).then(
+        () => undefined,
+        (e: Error) => e
+      );
+
+      expect(error?.message, `args: ${args.join(' ')}`).toContain(message);
+      expect(mockedGet, `args: ${args.join(' ')}`).not.toHaveBeenCalled();
+      expect(mockedPut, `args: ${args.join(' ')}`).not.toHaveBeenCalled();
+    }
+  });
+
   it.each([
     { args: ['100', '200', '-d', 'Updated'] },
     { args: ['100', '-d', 'Updated', '200'] },

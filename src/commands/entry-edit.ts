@@ -153,6 +153,10 @@ export async function entryEdit(args: string[]) {
     start: startInput,
   } = parseOrExit(() => parseArgs(args));
 
+  // Parse local values before any request so malformed input never spends API quota.
+  const parsedStart = startInput ? parseStartTime(startInput) : null;
+  const parsedDuration = dur ? parseDuration(dur) : null;
+
   let entry: TimeEntry;
   try {
     entry = await get<TimeEntry>(`/me/time_entries/${id}`);
@@ -187,21 +191,19 @@ export async function entryEdit(args: string[]) {
   let newStop = entry.stop;
   let newStartISO = entry.start;
 
-  if (startInput) {
-    // parseStartTime throws on invalid format or future start times.
-    const newStart = parseStartTime(startInput);
-    newStartISO = newStart.toISOString();
+  if (parsedStart) {
+    newStartISO = parsedStart.toISOString();
   }
 
-  if (dur) {
+  if (parsedDuration !== null) {
     if (!entry.stop) {
       console.error('Cannot change duration of a running timer. Stop it first with: tgp stop');
       process.exit(1);
     }
-    newDuration = parseDuration(dur);
+    newDuration = parsedDuration;
     // stop = start + dur; uses the (possibly amended) start.
     newStop = new Date(new Date(newStartISO).getTime() + newDuration * 1000).toISOString();
-  } else if (startInput) {
+  } else if (parsedStart) {
     if (!entry.stop) {
       // Running entry: keep it running via Toggl's negative-duration convention.
       newDuration = -Math.floor(new Date(newStartISO).getTime() / 1000);
