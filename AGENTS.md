@@ -36,6 +36,11 @@ See README.md for available commands and usage.
   timers started yesterday that are still running. Use `getTimeEntriesForDays`
   in `src/time-entries.ts` for local calendar windows: Toggl's timezone for bare
   dates is unconfirmed, and a local day isn't always 24 hours.
+- **Historical moves**: `/me/time_entries` rejects start dates older than about
+  three months. Use the Detailed Reports API for older entries and check the
+  running timer separately. Even a project/tag-only bulk edit can recalculate
+  duration from unchanged timestamps. Compare both against a backup. Budget
+  one `tgp project-archive <id>` request per project; bulk PATCH rejects `/active`.
 
 This file describes common mistakes and confusion points that an agent may encounter as
 they work on this project. If you ever encounter something that surprises you or
