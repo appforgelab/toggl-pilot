@@ -74,7 +74,7 @@ describe('resume command', () => {
     expect(mockedGet).toHaveBeenNthCalledWith(1, '/me/time_entries/current');
     expect(mockedGet).toHaveBeenNthCalledWith(
       2,
-      '/me/time_entries?start_date=2025-06-14&end_date=2025-06-16'
+      `/me/time_entries?start_date=${toUtcIso('2025-06-14T00:00:00')}&end_date=${toUtcIso('2025-06-16T00:00:00')}`
     );
     expect(mockedPost).toHaveBeenCalledWith(
       '/workspaces/123/time_entries',
@@ -164,7 +164,7 @@ describe('resume command', () => {
 
     expect(mockedGet).toHaveBeenNthCalledWith(
       2,
-      '/me/time_entries?start_date=2025-07-31&end_date=2025-08-02'
+      `/me/time_entries?start_date=${toUtcIso('2025-07-31T00:00:00')}&end_date=${toUtcIso('2025-08-02T00:00:00')}`
     );
     expect(mockedPost).toHaveBeenCalledWith(
       '/workspaces/123/time_entries',

@@ -1,5 +1,6 @@
 import { isApiStatus } from '../api-error.js';
 import { get, post } from '../api.js';
+import { getTimeEntriesForDays } from '../time-entries.js';
 import type { TimeEntry } from '../types.js';
 import { formatDate } from '../utils.js';
 
@@ -24,16 +25,6 @@ function getYesterday(today: Date): Date {
   return yesterday;
 }
 
-function getResumeWindow(today: Date): { startDate: string; endDate: string } {
-  const yesterday = getYesterday(today);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  return {
-    startDate: formatDate(yesterday),
-    endDate: formatDate(tomorrow),
-  };
-}
-
 function startFrom(entry: TimeEntry): Promise<TimeEntry> {
   return post<TimeEntry>(`/workspaces/${entry.workspace_id}/time_entries`, {
     description: entry.description,
@@ -55,12 +46,12 @@ function printStarted(entry: TimeEntry): void {
 
 async function resumeLatest(): Promise<void> {
   const today = new Date();
-  const { startDate, endDate } = getResumeWindow(today);
-  const timeEntries = await get<TimeEntry[]>(`/me/time_entries?start_date=${startDate}&end_date=${endDate}`);
+  const yesterday = getYesterday(today);
+  const timeEntries = await getTimeEntriesForDays(yesterday, 2);
   let lastStopped = findLatestStoppedOn(timeEntries, today);
 
   if (!lastStopped) {
-    lastStopped = findLatestStoppedOn(timeEntries, getYesterday(today));
+    lastStopped = findLatestStoppedOn(timeEntries, yesterday);
     if (lastStopped) {
       console.log("No stopped task found today; resuming yesterday's last:");
     }
