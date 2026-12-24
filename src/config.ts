@@ -85,6 +85,19 @@ export function setConfigVar(key: string, value: string): string {
   return file;
 }
 
+// A positive decimal integer with no sign, fraction, exponent, whitespace or leading zeros.
+const WORKSPACE_ID_PATTERN = /^[1-9][0-9]*$/;
+
+/**
+ * Parses a workspace ID. Returns null unless the text is a positive decimal
+ * integer that is exactly representable as a JavaScript number.
+ */
+export function parseWorkspaceId(raw: string): number | null {
+  if (!WORKSPACE_ID_PATTERN.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
 export const config = {
   get apiToken() {
     const token = getVar('TOGGL_API_TOKEN');
@@ -96,10 +109,22 @@ export const config = {
   _workspaceId: null as number | null,
   async getWorkspaceId(): Promise<number> {
     if (this._workspaceId) return this._workspaceId;
-    const envId = getVar('TOGGL_WORKSPACE_ID');
-    if (envId) {
-      this._workspaceId = Number(envId);
-      return this._workspaceId;
+    // A present override is authoritative: if it is malformed we fail instead of
+    // falling back to the file or the default workspace. The value is not echoed,
+    // so config contents never reach the error output.
+    const fromEnv = process.env.TOGGL_WORKSPACE_ID;
+    const source = fromEnv !== undefined ? 'environment' : 'config file';
+    const envId = fromEnv !== undefined ? fromEnv : loadConfigFile().TOGGL_WORKSPACE_ID;
+    if (envId !== undefined) {
+      const id = parseWorkspaceId(envId);
+      if (id === null) {
+        throw new Error(
+          `Invalid TOGGL_WORKSPACE_ID in ${source}: must be a positive whole number. ` +
+            'Fix or remove it, or run: tgp workspace-use <workspace_id>'
+        );
+      }
+      this._workspaceId = id;
+      return id;
     }
     const me = await get<{ default_workspace_id: number }>('/me');
     this._workspaceId = me.default_workspace_id;

@@ -4,7 +4,8 @@ vi.mock('../src/api.js', () => ({
   get: vi.fn(),
 }));
 
-vi.mock('../src/config.js', () => ({
+vi.mock('../src/config.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/config.js')>()),
   setConfigVar: vi.fn(),
 }));
 
@@ -68,11 +69,55 @@ describe('workspaceUse command', () => {
 
     await expect(workspaceUse(['abc'])).rejects.toThrow('exit');
 
-    expect(errSpy).toHaveBeenCalledWith('Invalid workspace ID: abc. Must be a number.');
+    expect(errSpy).toHaveBeenCalledWith('Invalid workspace ID: abc. Must be a positive whole number.');
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(mockedGet).not.toHaveBeenCalled();
     exitSpy.mockRestore();
     errSpy.mockRestore();
+  });
+
+  it('rejects invalid workspace IDs', async () => {
+    const invalid = [
+      'abc',
+      ' 12345',
+      '12345 ',
+      '0',
+      '-1',
+      '1.5',
+      '12345.0',
+      '1e3',
+      '0x10',
+      'NaN',
+      '007',
+      '9007199254740993',
+      '99999999999999999999',
+    ];
+
+    for (const raw of invalid) {
+      const exitSpy = mockExit();
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await expect(workspaceUse([raw]), `value ${JSON.stringify(raw)}`).rejects.toThrow('exit');
+
+      expect(errSpy).toHaveBeenCalledWith(
+        `Invalid workspace ID: ${raw}. Must be a positive whole number.`
+      );
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(mockedGet).not.toHaveBeenCalled();
+      expect(mockedSetConfigVar).not.toHaveBeenCalled();
+      exitSpy.mockRestore();
+      errSpy.mockRestore();
+    }
+  });
+
+  it('accepts a valid id that is a workspace member and still checks membership', async () => {
+    mockedGet.mockResolvedValue([{ id: 9007199254740991, name: 'Max' }]);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await workspaceUse(['9007199254740991']);
+
+    expect(mockedSetConfigVar).toHaveBeenCalledWith('TOGGL_WORKSPACE_ID', '9007199254740991');
+    logSpy.mockRestore();
   });
 
   it('exits when workspace id is not found', async () => {
