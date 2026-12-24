@@ -102,16 +102,14 @@ export async function entryList(args: string[]) {
     console.log(line);
   }
 
-  if (totals.size > 0) {
-    console.log(`\n─── Totals ${'─'.repeat(45)}`);
-    const maxNameLen = Math.max(
-      [...totals.keys()].reduce((m, n) => Math.max(m, n.length), 0),
-      'Total'.length
-    );
-    for (const [name, secs] of totals) {
-      console.log(`  ${name.padEnd(maxNameLen + 2)}${formatDuration(secs)}`);
-    }
-    console.log(`  ${'Total'.padEnd(maxNameLen + 2)}${formatDuration(grandTotal)}`);
+  console.log(`\n─── Totals ${'─'.repeat(45)}`);
+  const maxNameLen = Math.max(
+    [...totals.keys()].reduce((m, n) => Math.max(m, n.length), 0),
+    'Total'.length
+  );
+  for (const [name, secs] of totals) {
+    console.log(`  ${name.padEnd(maxNameLen + 2)}${formatDuration(secs)}`);
   }
+  console.log(`  ${'Total'.padEnd(maxNameLen + 2)}${formatDuration(grandTotal)}`);
   console.log();
 }
