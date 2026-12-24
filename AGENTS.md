@@ -31,9 +31,11 @@ See README.md for available commands and usage.
 - **Prefer the installed `tgp` CLI** when exercising the tool (`tgp entry-list`, etc.).
   `tsx` is not on PATH; use `tgp` or `npx tsx src/index.ts`. Only drop to a
   one-off script hitting `src/api.ts` directly when no command covers the need
-  (e.g. fetching `/me/time_entries/current`, or a rolling multi-day window —
-  `entry-list` misses entries that started on a previous UTC day, such as
-  overnight runners).
+  (e.g. fetching `/me/time_entries/current`, or a rolling multi-day window).
+  `entry-list` selects entries by their local start day, so today's list excludes
+  timers started yesterday that are still running. Use `getTimeEntriesForDays`
+  in `src/time-entries.ts` for local calendar windows: Toggl's timezone for bare
+  dates is unconfirmed, and a local day isn't always 24 hours.
 
 This file describes common mistakes and confusion points that an agent may encounter as
 they work on this project. If you ever encounter something that surprises you or

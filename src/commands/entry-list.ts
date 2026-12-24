@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { get } from '../api.js';
-import type { CommandOption, TimeEntry } from '../types.js';
+import { getTimeEntriesForDays } from '../time-entries.js';
+import type { CommandOption } from '../types.js';
 import {
   formatDate,
   formatTime,
@@ -33,10 +34,9 @@ export function parseArgs(args: string[]): Date {
 export async function entryList(args: string[]) {
   const date = parseOrExit(() => parseArgs(args));
   const dayStr = formatDate(date);
-  const nextDay = formatDate(new Date(date.getTime() + 86400000));
 
   const wsId = await config.getWorkspaceId();
-  const timeEntries = await get<TimeEntry[]>(`/me/time_entries?start_date=${dayStr}&end_date=${nextDay}`);
+  const timeEntries = await getTimeEntriesForDays(date, 1);
 
   const projectIds = [...new Set(timeEntries.filter((e) => e.project_id).map((e) => e.project_id!))];
   const projectMap = new Map<number, string>();

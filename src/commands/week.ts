@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { get } from '../api.js';
-import { formatDate, formatDuration, parseDateValue, parseOptions, parseOrExit, DASH } from '../utils.js';
+import { getTimeEntriesForDays } from '../time-entries.js';
+import { formatDuration, parseDateValue, parseOptions, parseOrExit, DASH } from '../utils.js';
 import type { CommandOption } from '../types.js';
 
 export const weekUsage = 'tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v]';
@@ -205,11 +206,9 @@ export function renderVerboseMatrix(
 export async function week(args: string[]) {
   const { refDate, verbose } = parseOrExit(() => parseWeekArgs(args));
   const { monday, sunday, weekNumber } = getWeekBounds(refDate);
-  const startStr = formatDate(monday);
-  const endStr = formatDate(new Date(sunday.getTime() + 86400000));
 
   const wsId = await config.getWorkspaceId();
-  const timeEntries = await get<TimeEntry[]>(`/me/time_entries?start_date=${startStr}&end_date=${endStr}`);
+  const timeEntries = await getTimeEntriesForDays(monday, 7);
 
   const projectIds = [...new Set(timeEntries.filter((e) => e.project_id).map((e) => e.project_id!))];
   const projectMap = new Map<number, string>();
