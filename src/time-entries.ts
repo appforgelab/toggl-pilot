@@ -1,6 +1,14 @@
 import { get } from './api.js';
 import type { TimeEntry } from './types.js';
 
+/** Keep the original digits: a numeric ID in a JSON response can lose precision. */
+export function parseEntryId(id: string): string {
+  if (!/^0*[1-9]\d*$/.test(id)) {
+    throw new Error('Invalid entry ID. Expected a positive integer.');
+  }
+  return id;
+}
+
 /** Fetch entries starting in consecutive local calendar days, including the first day. */
 export async function getTimeEntriesForDays(firstDay: Date, days: number): Promise<TimeEntry[]> {
   const year = firstDay.getFullYear();

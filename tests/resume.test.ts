@@ -404,7 +404,7 @@ describe('resume command', () => {
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
-  it('rejects unexpected flags', async () => {
+  it('rejects a flag-like positional as an invalid ID', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
       throw new Error(`exit ${code}`);
@@ -412,7 +412,7 @@ describe('resume command', () => {
 
     await expect(resume(['--foo'])).rejects.toThrow('exit 1');
 
-    expect(errorSpy).toHaveBeenCalledWith('Usage: tgp resume [<entry_id>]');
+    expect(errorSpy).toHaveBeenCalledWith('Invalid entry ID. Expected a positive integer.');
     expect(mockedGet).not.toHaveBeenCalled();
     expect(mockedPost).not.toHaveBeenCalled();
     exitSpy.mockRestore();
