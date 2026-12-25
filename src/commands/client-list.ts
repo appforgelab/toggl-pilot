@@ -1,13 +1,14 @@
 import { get } from '../api.js';
-import { config } from '../config.js';
+import { getOutputWorkspaceId, jsonId } from '../json-output.js';
 import { DASH, parseOptions, parseOrExit } from '../utils.js';
 import type { CommandOption } from '../types.js';
 
-export const clientListUsage = 'tgp client-list [--status active|archived|both] [--name <filter>]';
+export const clientListUsage = 'tgp client-list [--status active|archived|both] [--name <filter>] [--json]';
 
 export const clientListOptions: CommandOption[] = [
   { long: '--status', value: '<status>', description: 'active, archived, or both (default: active)' },
   { long: '--name', value: '<filter>', description: 'Client name to filter by', text: true },
+  { long: '--json', description: 'Print clients as JSON' },
 ];
 
 type ClientStatus = 'active' | 'archived' | 'both';
@@ -24,6 +25,7 @@ interface ClientListItem {
 interface ClientListArgs {
   status: ClientStatus;
   name?: string;
+  json: boolean;
 }
 
 const USAGE = `Usage: ${clientListUsage}`;
@@ -33,13 +35,12 @@ function isClientStatus(value: string): value is ClientStatus {
 }
 
 export function parseArgs(args: string[]): ClientListArgs {
-  const { values } = parseOptions(args, clientListOptions, USAGE);
+  const { values, flags } = parseOptions(args, clientListOptions, USAGE);
   const status = values.get('--status') ?? 'active';
   if (!isClientStatus(status)) {
     throw new Error(USAGE);
   }
-  const name = values.get('--name');
-  return name === undefined ? { status } : { status, name };
+  return { status, name: values.get('--name'), json: flags.has('--json') };
 }
 
 function filterByStatus(clients: ClientListItem[], status: ClientStatus): ClientListItem[] {
@@ -51,8 +52,8 @@ function filterByStatus(clients: ClientListItem[], status: ClientStatus): Client
 }
 
 export async function clientList(args: string[] = []) {
-  const { status, name } = parseOrExit(() => parseArgs(args));
-  const wsId = await config.getWorkspaceId();
+  const { status, name, json } = parseOrExit(() => parseArgs(args));
+  const wsId = await getOutputWorkspaceId(json);
   const params = new URLSearchParams({ status });
 
   if (name) {
@@ -61,6 +62,17 @@ export async function clientList(args: string[] = []) {
 
   const list = await get<ClientListItem[]>(`/workspaces/${wsId}/clients?${params.toString()}`);
   const clients = filterByStatus(list, status);
+
+  if (json) {
+    const rows = clients.map((client) => ({
+      id: jsonId(client.id, 'client'),
+      name: client.name,
+      notes: client.notes?.trim() ? client.notes : null,
+      status: client.archived ? 'archived' : 'active',
+    }));
+    console.log(JSON.stringify({ workspace_id: String(wsId), clients: rows }));
+    return;
+  }
 
   if (clients.length === 0) {
     console.log('No clients found');

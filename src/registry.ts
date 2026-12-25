@@ -1,7 +1,7 @@
 import { auth, authUsage } from './commands/auth.js';
 import { version } from './commands/version.js';
 import { me } from './commands/me.js';
-import { workspaceList } from './commands/workspace-list.js';
+import { workspaceList, workspaceListOptions, workspaceListUsage } from './commands/workspace-list.js';
 import { workspaceUse, workspaceUseUsage } from './commands/workspace-use.js';
 import { entryList, entryListOptions, entryListUsage } from './commands/entry-list.js';
 import { track, trackOptions, trackUsage } from './commands/track.js';
@@ -21,7 +21,7 @@ import { projectRename, projectRenameUsage } from './commands/project-rename.js'
 import { projectDelete, projectDeleteUsage } from './commands/project-delete.js';
 import { projectArchive, projectArchiveUsage } from './commands/project-archive.js';
 import { projectRestore, projectRestoreUsage } from './commands/project-restore.js';
-import { tagList } from './commands/tag-list.js';
+import { tagList, tagListOptions, tagListUsage } from './commands/tag-list.js';
 import { tagCreate, tagCreateUsage } from './commands/tag-create.js';
 import { tagRename, tagRenameUsage } from './commands/tag-rename.js';
 import { tagDelete, tagDeleteUsage } from './commands/tag-delete.js';
@@ -115,8 +115,10 @@ export const COMMANDS: Command[] = [
     name: 'workspace-list',
     group: 'General',
     summary: 'List workspaces',
-    usage: 'tgp workspace-list',
+    usage: workspaceListUsage,
     description: 'List the workspaces available to you, with their IDs.',
+    options: workspaceListOptions,
+    examples: ['tgp workspace-list --json'],
     requiresConfig: true,
     run: workspaceList,
   },
@@ -239,6 +241,7 @@ export const COMMANDS: Command[] = [
     usage: clientListUsage,
     description: 'List clients in the workspace. Shows active clients by default.',
     options: clientListOptions,
+    examples: ['tgp client-list --json'],
     requiresConfig: true,
     run: clientList,
   },
@@ -283,6 +286,7 @@ export const COMMANDS: Command[] = [
     usage: projectListUsage,
     description: 'List active projects in the workspace.',
     options: projectListOptions,
+    examples: ['tgp project-list --json'],
     requiresConfig: true,
     run: projectList,
   },
@@ -356,10 +360,12 @@ export const COMMANDS: Command[] = [
     name: 'tag-list',
     group: 'Tags',
     summary: 'List tags',
-    usage: 'tgp tag-list',
+    usage: tagListUsage,
     description:
       'List tags in the workspace. Tags are also created automatically when\n' +
       'you use them, e.g. with "tgp track -t".',
+    options: tagListOptions,
+    examples: ['tgp tag-list --json'],
     requiresConfig: true,
     run: tagList,
   },

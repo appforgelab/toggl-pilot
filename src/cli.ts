@@ -1,3 +1,4 @@
+import { ApiError } from './api-error.js';
 import { hasConfig, ConfigNotFoundError } from './config.js';
 import { findCommand, type Command } from './registry.js';
 import { isHelpFlag, renderCommandHelp, renderGlobalHelp } from './help.js';
@@ -63,7 +64,19 @@ export function main(argv: string[]): void | Promise<void> {
 
   // Commands with options parse their own arguments again for the values; the
   // others take just the positionals (without `--`).
+  if (parsed.flags.has('--json')) return runJson(command, args);
   return command.run(command.options ? args : parsed.positionals);
+}
+
+async function runJson(command: Command, args: string[]) {
+  try {
+    await command.run(args);
+  } catch (error) {
+    // Error bodies and JSON parser excerpts may contain private API data.
+    if (error instanceof ApiError) throw new Error(`Toggl API ${error.status}`, { cause: error });
+    if (error instanceof SyntaxError) throw new Error('Invalid JSON from Toggl API.', { cause: error });
+    throw error;
+  }
 }
 
 function checkArguments(command: Command, args: string[]): ReturnType<typeof parseCommandLine> {

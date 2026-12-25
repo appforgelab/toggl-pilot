@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { COMMANDS, GROUPS, findCommand, type Command } from '../src/registry.js';
 import { isHelpFlag, renderCommandHelp, renderGlobalHelp } from '../src/help.js';
+import { workspaceListOptions, parseArgs as parseWorkspaceList } from '../src/commands/workspace-list.js';
 import { entryListOptions, parseArgs as parseEntryList } from '../src/commands/entry-list.js';
 import { trackOptions, parseArgs as parseTrack } from '../src/commands/track.js';
 import { entryEditOptions, parseArgs as parseEntryEdit } from '../src/commands/entry-edit.js';
@@ -10,6 +11,7 @@ import { clientAddOptions, parseArgs as parseClientAdd } from '../src/commands/c
 import { projectListOptions, parseArgs as parseProjectList } from '../src/commands/project-list.js';
 import { projectCreateOptions, parseArgs as parseProjectCreate } from '../src/commands/project-create.js';
 import { projectEditOptions, parseArgs as parseProjectEdit } from '../src/commands/project-edit.js';
+import { tagListOptions, parseArgs as parseTagList } from '../src/commands/tag-list.js';
 
 const MAX_WIDTH = 80;
 
@@ -48,6 +50,7 @@ function usagePositionals(command: Command): string[] {
  * is used.
  */
 const PARSERS: [string, (args: string[]) => unknown, string[], string[][]][] = [
+  ['workspace-list', parseWorkspaceList, [], [[]]],
   ['entry-list', parseEntryList, [], [[]]],
   ['track', parseTrack, ['Desc'], [[]]],
   [
@@ -73,6 +76,7 @@ const PARSERS: [string, (args: string[]) => unknown, string[], string[][]][] = [
       ['-n', 'Old'],
     ],
   ],
+  ['tag-list', parseTagList, [], [[]]],
 ];
 
 /** A valid value for every option that takes one, keyed by long flag. */
@@ -173,6 +177,7 @@ describe('command registry', () => {
   });
 
   it.each([
+    ['workspace-list', workspaceListOptions],
     ['entry-list', entryListOptions],
     ['track', trackOptions],
     ['entry-edit', entryEditOptions],
@@ -182,6 +187,7 @@ describe('command registry', () => {
     ['project-list', projectListOptions],
     ['project-create', projectCreateOptions],
     ['project-edit', projectEditOptions],
+    ['tag-list', tagListOptions],
   ] as const)('%s help shows the option list its parser validates against', (name, options) => {
     expect(findCommand(name)!.options).toBe(options);
   });
@@ -282,11 +288,14 @@ describe('renderCommandHelp', () => {
     );
   });
 
-  it.each(['entry-list', 'week'])('documents the %s JSON flag and example', (command) => {
-    const help = renderCommandHelp(findCommand(command)!);
-    expect(help.split('\n')[0]).toContain('[--json]');
-    expect(help).toContain(`tgp ${command} --json`);
-  });
+  it.each(['entry-list', 'week', 'workspace-list', 'project-list', 'client-list', 'tag-list'])(
+    'documents the %s JSON flag and example',
+    (command) => {
+      const help = renderCommandHelp(findCommand(command)!);
+      expect(help.split('\n')[0]).toContain('[--json]');
+      expect(help).toContain(`tgp ${command} --json`);
+    }
+  );
 
   it('omits empty sections but always lists the help flag', () => {
     expect(renderCommandHelp(findCommand('stop')!)).toBe(

@@ -2,32 +2,37 @@ import { describe, it, expect } from 'vitest';
 
 import { parseArgs } from '../src/commands/client-list.js';
 
-const usage = 'Usage: tgp client-list [--status active|archived|both] [--name <filter>]';
+const usage = 'Usage: tgp client-list [--status active|archived|both] [--name <filter>] [--json]';
 
 describe('client-list parseArgs', () => {
   it('defaults to active clients', () => {
-    expect(parseArgs([])).toEqual({ status: 'active' });
+    expect(parseArgs([])).toEqual({ json: false, status: 'active' });
   });
 
   it('accepts active status', () => {
-    expect(parseArgs(['--status', 'active'])).toEqual({ status: 'active' });
+    expect(parseArgs(['--status', 'active'])).toEqual({ json: false, status: 'active' });
   });
 
   it('accepts archived status', () => {
-    expect(parseArgs(['--status', 'archived'])).toEqual({ status: 'archived' });
+    expect(parseArgs(['--status', 'archived'])).toEqual({ json: false, status: 'archived' });
   });
 
   it('accepts both status', () => {
-    expect(parseArgs(['--status', 'both'])).toEqual({ status: 'both' });
+    expect(parseArgs(['--status', 'both'])).toEqual({ json: false, status: 'both' });
   });
 
   it('accepts a name filter', () => {
-    expect(parseArgs(['--name', 'Acme'])).toEqual({ status: 'active', name: 'Acme' });
+    expect(parseArgs(['--name', 'Acme'])).toEqual({ json: false, status: 'active', name: 'Acme' });
   });
 
   it('accepts status and name in either order', () => {
-    expect(parseArgs(['--status', 'both', '--name', 'Acme'])).toEqual({ status: 'both', name: 'Acme' });
+    expect(parseArgs(['--status', 'both', '--name', 'Acme'])).toEqual({
+      json: false,
+      status: 'both',
+      name: 'Acme',
+    });
     expect(parseArgs(['--name', 'Acme', '--status', 'archived'])).toEqual({
+      json: false,
       status: 'archived',
       name: 'Acme',
     });
@@ -46,7 +51,7 @@ describe('client-list parseArgs', () => {
   });
 
   it('rejects unknown flags with the valid ones', () => {
-    expect(() => parseArgs(['--all'])).toThrow('Unknown flag: --all. Valid flags: --status, --name');
+    expect(() => parseArgs(['--all'])).toThrow('Unknown flag: --all. Valid flags: --status, --name, --json');
   });
 
   it('throws usage on positional arguments', () => {

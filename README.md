@@ -41,9 +41,13 @@ option with `=` (`tgp entry-edit 123 --description=-draft`). Day and week
 offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`).
 `-h` and `--help` always show help.
 
-For scripts, use [`tgp entry-list --json`](docs/entry-list.md#json-output) or
-[`tgp week --json`](docs/week.md#json-output). Both write one JSON object to
-stdout with string IDs and durations in seconds.
+For scripts, add `--json` to [entry-list](docs/entry-list.md#json-output),
+[week](docs/week.md#json-output), [project-list](docs/project-list.md#json-output),
+[client-list](docs/client-list.md#json-output), [tag-list](docs/tag-list.md#json-output)
+or [workspace-list](docs/workspace-list.md#json-output). Success writes one compact
+JSON object to stdout, with decimal string IDs and durations in seconds. Empty lists
+use `[]`. Errors, including unsafe numeric IDs, leave stdout empty, write a diagnostic
+to stderr and exit 1.
 
 ## Commands
 
