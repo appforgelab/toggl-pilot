@@ -78,7 +78,7 @@ describe('projectDelete command', () => {
 
     await projectDelete([name]);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=both&page=1&per_page=200');
     expect(mockedDel).toHaveBeenCalledWith('/workspaces/123/projects/456');
     expect(logSpy).toHaveBeenCalledWith('Project 456 deleted.');
     logSpy.mockRestore();

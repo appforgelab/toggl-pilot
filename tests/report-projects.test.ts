@@ -96,7 +96,22 @@ describe.each(['entry-list', 'week', 'week -v'])('%s project reporting', (comman
       expect(output).toContain('Total 2h00m');
     }
     expect(config.getWorkspaceId).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(get).mock.calls).toEqual([[entriesPath], ['/workspaces/123/projects']]);
+    expect(vi.mocked(get).mock.calls).toEqual([
+      [entriesPath],
+      ['/workspaces/123/projects?active=both&page=1&per_page=200'],
+    ]);
+  });
+
+  it('labels entries from archived projects on later pages', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce([entry(1, '09:00', 60, 201)])
+      .mockResolvedValueOnce(Array.from({ length: 200 }, (_, i) => ({ id: i + 1, name: 'Other' })))
+      .mockResolvedValueOnce([{ id: 201, name: 'Archived', active: false }]);
+
+    await main(args);
+
+    expect(lines()).toContain(projectRow('Archived', '1h00m'));
+    expect(get).toHaveBeenCalledTimes(3);
   });
 
   it('skips the project lookup when only another workspace has entries', async () => {

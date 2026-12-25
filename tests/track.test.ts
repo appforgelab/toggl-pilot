@@ -186,7 +186,9 @@ describe('track command', () => {
       await track(['Work', '-p', '007']);
 
       expect(config.getWorkspaceId).toHaveBeenCalledTimes(1);
-      expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/workspaces/123/projects');
+      expect(mockedGet).toHaveBeenCalledExactlyOnceWith(
+        '/workspaces/123/projects?active=both&page=1&per_page=200'
+      );
       expect(mockedPost).toHaveBeenCalledExactlyOnceWith(
         '/workspaces/123/time_entries',
         expect.objectContaining({ project_id: 42, start: '2025-06-15T10:00:05.000Z' })

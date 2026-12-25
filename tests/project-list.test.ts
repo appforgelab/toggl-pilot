@@ -26,7 +26,7 @@ describe('projectList command', () => {
 
     await projectList([]);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=true');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=true&page=1&per_page=200');
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Active Project'));
     logSpy.mockRestore();
   });
@@ -40,13 +40,13 @@ describe('projectList command', () => {
 
     await projectList([]);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=true');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=true&page=1&per_page=200');
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Active Project'));
     expect(logSpy).not.toHaveBeenCalledWith(expect.stringContaining('Archived Project'));
     logSpy.mockRestore();
   });
 
-  it('uses unfiltered endpoint with --all', async () => {
+  it('requests active and archived projects with --all', async () => {
     mockedGet.mockResolvedValue([
       { id: 456, name: 'Active Project', active: true, client_name: null },
       { id: 789, name: 'Archived Project', active: false, client_name: null },
@@ -55,19 +55,19 @@ describe('projectList command', () => {
 
     await projectList(['--all']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=both&page=1&per_page=200');
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Active Project'));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Archived Project'));
     logSpy.mockRestore();
   });
 
-  it('uses unfiltered endpoint with -a', async () => {
+  it('requests active and archived projects with -a', async () => {
     mockedGet.mockResolvedValue([{ id: 789, name: 'Archived Project', active: false, client_name: null }]);
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await projectList(['-a']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=both&page=1&per_page=200');
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Archived Project'));
     logSpy.mockRestore();
   });

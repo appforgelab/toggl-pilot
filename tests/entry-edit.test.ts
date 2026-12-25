@@ -173,7 +173,10 @@ describe('entryEdit command', () => {
     await entryEdit(['100', '-p', '123']);
 
     expect(config.getWorkspaceId).not.toHaveBeenCalled();
-    expect(mockedGet.mock.calls).toEqual([['/me/time_entries/100'], ['/workspaces/456/projects']]);
+    expect(mockedGet.mock.calls).toEqual([
+      ['/me/time_entries/100'],
+      ['/workspaces/456/projects?active=both&page=1&per_page=200'],
+    ]);
     expect(mockedPut).toHaveBeenCalledExactlyOnceWith(
       '/workspaces/456/time_entries/100',
       expect.objectContaining({ workspace_id: 456, project_id: 42 })

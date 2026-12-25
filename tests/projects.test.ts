@@ -28,7 +28,7 @@ describe('resolveProjectId', () => {
 
     await expect(resolveProjectId(123, 'backend')).resolves.toBe(456);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=both&page=1&per_page=200');
   });
 
   it('fails when the project name is not found', async () => {

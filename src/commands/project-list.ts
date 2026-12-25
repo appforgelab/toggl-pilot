@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { get } from '../api.js';
+import { getWorkspaceProjects } from '../projects.js';
 import { DASH, parseOptions, parseOrExit } from '../utils.js';
 import type { CommandOption } from '../types.js';
 
@@ -8,16 +8,6 @@ export const projectListUsage = 'tgp project-list [--all|-a]';
 export const projectListOptions: CommandOption[] = [
   { short: '-a', long: '--all', description: 'Include archived projects' },
 ];
-
-interface Project {
-  id: number;
-  name: string;
-  active: boolean;
-  client_id: number | null;
-  client_name: string | null;
-  color: string;
-  status: string;
-}
 
 export function parseArgs(args: string[]): { includeArchived: boolean } {
   return {
@@ -28,8 +18,7 @@ export function parseArgs(args: string[]): { includeArchived: boolean } {
 export async function projectList(args: string[] = []) {
   const { includeArchived } = parseOrExit(() => parseArgs(args));
   const wsId = await config.getWorkspaceId();
-  const path = includeArchived ? `/workspaces/${wsId}/projects` : `/workspaces/${wsId}/projects?active=true`;
-  const list = await get<Project[]>(path);
+  const list = await getWorkspaceProjects(wsId, includeArchived ? 'both' : 'true');
   const projects = includeArchived ? list : list.filter((p) => p.active);
 
   if (projects.length === 0) {

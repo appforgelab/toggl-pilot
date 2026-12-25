@@ -83,7 +83,7 @@ describe('projectRename command', () => {
 
     await projectRename([name, 'New Name']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/projects?active=both&page=1&per_page=200');
     expect(mockedPut).toHaveBeenCalledWith('/workspaces/123/projects/456', {
       name: 'New Name',
     });
