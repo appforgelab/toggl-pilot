@@ -12,7 +12,7 @@ interface Tag {
 export async function tagCreate(args: string[]) {
   const name = args[0];
 
-  if (args.length !== 1 || !name) {
+  if (!name) {
     console.error(`Usage: ${tagCreateUsage}`);
     process.exit(1);
   }

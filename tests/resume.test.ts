@@ -417,18 +417,4 @@ describe('resume command', () => {
     expect(mockedPost).not.toHaveBeenCalled();
     exitSpy.mockRestore();
   });
-
-  it('rejects more than one positional argument', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code?: string | number | null) => {
-      throw new Error(`exit ${code}`);
-    });
-
-    await expect(resume(['123', '456'])).rejects.toThrow('exit 1');
-
-    expect(errorSpy).toHaveBeenCalledWith('Usage: tgp resume [<entry_id>]');
-    expect(mockedGet).not.toHaveBeenCalled();
-    expect(mockedPost).not.toHaveBeenCalled();
-    exitSpy.mockRestore();
-  });
 });

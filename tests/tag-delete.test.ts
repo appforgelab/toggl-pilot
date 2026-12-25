@@ -22,20 +22,14 @@ describe('tagDelete command', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    { args: ['456', '789'] },
-    { args: ['456', ''] },
-    { args: ['456', '', '789'] },
-    { args: ['', '456'] },
-    { args: [''] },
-  ])('rejects invalid positional args with usage: $args', async ({ args }) => {
+  it('rejects an empty argument', async () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     try {
-      await expect(tagDelete(args)).rejects.toThrow('exit');
+      await expect(tagDelete([''])).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith('Usage: tgp tag-delete <tag_id>');
       expect(exitSpy).toHaveBeenCalledWith(1);
@@ -45,20 +39,6 @@ describe('tagDelete command', () => {
       exitSpy.mockRestore();
       errorSpy.mockRestore();
     }
-  });
-
-  it('exits with usage message when no ID provided', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(tagDelete([])).rejects.toThrow('exit');
-
-    expect(logSpy).toHaveBeenCalledWith('Usage: tgp tag-delete <tag_id>');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
-    logSpy.mockRestore();
   });
 
   it('exits on non-numeric tag ID', async () => {

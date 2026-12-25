@@ -15,10 +15,6 @@ interface TimeEntry {
 }
 
 export async function entryDelete(args: string[]) {
-  if (args.length !== 1) {
-    console.error(`Usage: ${entryDeleteUsage}`);
-    process.exit(1);
-  }
   const id = parseOrExit(() => parseEntryId(args[0]));
 
   let entry: TimeEntry;

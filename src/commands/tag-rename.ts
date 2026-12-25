@@ -13,7 +13,7 @@ export async function tagRename(args: string[]) {
   const tagId = args[0];
   const newName = args[1];
 
-  if (args.length !== 2 || !tagId || !newName) {
+  if (!tagId || !newName) {
     console.error(`Usage: ${tagRenameUsage}`);
     process.exit(1);
   }

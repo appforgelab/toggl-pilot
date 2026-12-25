@@ -13,7 +13,7 @@ export async function clientRename(args: string[]) {
   const clientId = args[0];
   const newName = args[1];
 
-  if (args.length !== 2 || !clientId || !newName) {
+  if (!clientId || !newName) {
     console.error(`Usage: ${clientRenameUsage}`);
     process.exit(1);
   }

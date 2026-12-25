@@ -12,7 +12,7 @@ interface Project {
 export async function projectArchive(args: string[]) {
   const projectInput = args[0];
 
-  if (args.length !== 1 || !projectInput) {
+  if (!projectInput) {
     console.error(`Usage: ${projectArchiveUsage}`);
     process.exit(1);
   }
