@@ -62,7 +62,10 @@ describe('entry-list daily totals', () => {
     expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^\s*Client\s+1h00m$/));
     expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^\s*Total\s+1h30m$/));
     expect(config.getWorkspaceId).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(get).mock.calls).toEqual([[entriesPath], ['/workspaces/123/projects']]);
+    expect(vi.mocked(get).mock.calls).toEqual([
+      [entriesPath],
+      ['/workspaces/123/projects?active=both&page=1&per_page=200'],
+    ]);
   });
 
   it('prints only the empty-day message when there are no entries', async () => {

@@ -97,6 +97,9 @@ Example PR title: `feat: set up version management and workflow (#42)`
   result). Help text must fit in 80 columns (the `Usage:` line is exempt); break
   `description` lines with `\n`.
 
+- **Project lookups**: use `getWorkspaceProjects` in `src/projects.ts` for workspace lists.
+  A name match on the first page is not necessarily unique: a later page can contain
+  another match, including an archived project. Use `findProjectsByName` for name lookups.
 - **Entry IDs**: validate supplied IDs with `parseEntryId` in `src/time-entries.ts` before
   any API request. Use the validated string for both lookup and write URLs: a numeric
   ID from a JSON response can round to a different entry above `Number.MAX_SAFE_INTEGER`.

@@ -1,5 +1,5 @@
-import { get } from './api.js';
 import { config } from './config.js';
+import { getWorkspaceProjects } from './projects.js';
 import { getTimeEntriesForDays } from './time-entries.js';
 import type { TimeEntry } from './types.js';
 import { DASH } from './utils.js';
@@ -11,7 +11,7 @@ export async function getReportData(firstDay: Date, days: number) {
   const timeEntries = entries.filter((entry) => entry.workspace_id === wsId);
   const projectMap = new Map<number, string>();
   if (timeEntries.some((entry) => entry.project_id !== null)) {
-    const projects = await get<{ id: number; name: string }[]>(`/workspaces/${wsId}/projects`);
+    const projects = await getWorkspaceProjects(wsId, 'both');
     for (const project of projects) projectMap.set(project.id, project.name);
   }
   return { timeEntries, projectMap };
