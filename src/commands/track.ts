@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { get, post } from '../api.js';
+import { post } from '../api.js';
 import type { CommandOption, TimeEntry } from '../types.js';
 import {
   parseDuration,
@@ -10,6 +10,7 @@ import {
   formatDate,
   parseCommandLine,
 } from '../utils.js';
+import { resolveEntryProjectIdOrExit } from './project-helpers.js';
 
 export const trackUsage =
   'tgp track "Description" [-p "Project name"] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]';
@@ -32,11 +33,6 @@ export const trackOptions: CommandOption[] = [
     description: 'YYYY-MM-DD or "yesterday" (requires --at and --dur)',
   },
 ];
-
-interface Project {
-  id: number;
-  name: string;
-}
 
 const USAGE = `Usage: ${trackUsage}`;
 
@@ -99,23 +95,7 @@ export async function track(args: string[]) {
   const duration = dur ? parseDuration(dur) : -1;
 
   const wsId = await config.getWorkspaceId();
-
-  let projectId: number | null = null;
-  if (projectName) {
-    const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
-    const matches = projects.filter((p) => p.name.toLowerCase() === projectName.toLowerCase());
-    if (matches.length === 0) {
-      console.error(`Project "${projectName}" not found. Use "tgp project-list" to list available projects.`);
-      process.exit(1);
-    }
-    if (matches.length > 1) {
-      console.error(`Multiple projects match "${projectName}":`);
-      matches.forEach((p) => console.error(`  ${p.id}  ${p.name}`));
-      process.exit(1);
-    }
-    projectId = matches[0].id;
-  }
-
+  const projectId = projectName ? await resolveEntryProjectIdOrExit(wsId, projectName) : null;
   const startTime = timedStart ?? new Date().toISOString();
 
   const entry = await post<TimeEntry>(`/workspaces/${wsId}/time_entries`, {

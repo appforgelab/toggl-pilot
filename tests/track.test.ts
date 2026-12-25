@@ -154,6 +154,29 @@ describe('track command', () => {
     );
   });
 
+  it('looks up numeric project names in the active workspace before starting the timer', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2025-06-15T10:00:00Z'));
+    mockedGet.mockImplementationOnce(async () => {
+      vi.advanceTimersByTime(5000);
+      return [{ id: 42, name: '007' }];
+    });
+    mockedPost.mockResolvedValueOnce({ id: 1000, project_id: 42, project_name: '007' });
+
+    try {
+      await track(['Work', '-p', '007']);
+
+      expect(config.getWorkspaceId).toHaveBeenCalledTimes(1);
+      expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/workspaces/123/projects');
+      expect(mockedPost).toHaveBeenCalledExactlyOnceWith(
+        '/workspaces/123/time_entries',
+        expect.objectContaining({ project_id: 42, start: '2025-06-15T10:00:05.000Z' })
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('exits when project not found', async () => {
     mockedGet.mockResolvedValue([{ id: 10, name: 'Other' }]);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {

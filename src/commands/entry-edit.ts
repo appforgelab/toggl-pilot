@@ -9,6 +9,7 @@ import {
   parseCommandLine,
 } from '../utils.js';
 import type { CommandOption } from '../types.js';
+import { resolveEntryProjectIdOrExit } from './project-helpers.js';
 
 export const entryEditUsage =
   'tgp entry-edit <entry_id> [-d "New desc"] [-p "Project"] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]';
@@ -49,11 +50,6 @@ interface TimeEntry {
   tags: string[] | null;
   workspace_id: number;
   billable: boolean;
-}
-
-interface Project {
-  id: number;
-  name: string;
 }
 
 interface TimeEntryUpdate {
@@ -170,22 +166,7 @@ export async function entryEdit(args: string[]) {
   }
 
   const wsId = entry.workspace_id;
-
-  let projectId = entry.project_id;
-  if (projectName) {
-    const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
-    const matches = projects.filter((p) => p.name.toLowerCase() === projectName.toLowerCase());
-    if (matches.length === 0) {
-      console.error(`Project "${projectName}" not found. Use "tgp project-list" to list available projects.`);
-      process.exit(1);
-    }
-    if (matches.length > 1) {
-      console.error(`Multiple projects match "${projectName}":`);
-      matches.forEach((p) => console.error(`  ${p.id}  ${p.name}`));
-      process.exit(1);
-    }
-    projectId = matches[0].id;
-  }
+  const projectId = projectName ? await resolveEntryProjectIdOrExit(wsId, projectName) : entry.project_id;
 
   let newDuration = entry.duration;
   let newStop = entry.stop;
