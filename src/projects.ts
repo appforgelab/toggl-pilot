@@ -5,13 +5,18 @@ interface Project {
   name: string;
 }
 
+export async function findProjectsByName(wsId: number, name: string): Promise<Project[]> {
+  const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
+  const target = name.toLowerCase();
+  return projects.filter((project) => project.name.toLowerCase() === target);
+}
+
 export async function resolveProjectId(wsId: number, projectInput: string): Promise<number> {
   if (/^\d+$/.test(projectInput)) {
     return Number(projectInput);
   }
 
-  const projects = await get<Project[]>(`/workspaces/${wsId}/projects`);
-  const matches = projects.filter((p) => p.name.toLowerCase() === projectInput.toLowerCase());
+  const matches = await findProjectsByName(wsId, projectInput);
 
   if (matches.length === 0) {
     throw new Error(`Project "${projectInput}" not found.`);

@@ -6,7 +6,12 @@ vi.mock('../src/api.js', () => ({
   put: vi.fn(),
 }));
 
+vi.mock('../src/config.js', () => ({
+  config: { getWorkspaceId: vi.fn().mockResolvedValue(123) },
+}));
+
 import { get, put } from '../src/api.js';
+import { config } from '../src/config.js';
 import { entryEdit } from '../src/commands/entry-edit.js';
 
 const mockedGet = vi.mocked(get);
@@ -121,6 +126,21 @@ describe('entryEdit command', () => {
       expect.objectContaining({
         project_id: 20,
       })
+    );
+  });
+
+  it("looks up numeric project names in the entry's workspace, not the active one", async () => {
+    const entry = { ...baseEntry, workspace_id: 456 };
+    mockedGet.mockResolvedValueOnce(entry).mockResolvedValueOnce([{ id: 42, name: '123' }]);
+    mockedPut.mockResolvedValueOnce({ ...entry, project_id: 42, project_name: '123' });
+
+    await entryEdit(['100', '-p', '123']);
+
+    expect(config.getWorkspaceId).not.toHaveBeenCalled();
+    expect(mockedGet.mock.calls).toEqual([['/me/time_entries/100'], ['/workspaces/456/projects']]);
+    expect(mockedPut).toHaveBeenCalledExactlyOnceWith(
+      '/workspaces/456/time_entries/100',
+      expect.objectContaining({ workspace_id: 456, project_id: 42 })
     );
   });
 
