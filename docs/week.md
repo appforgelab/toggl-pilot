@@ -14,6 +14,7 @@ tgp week -d yesterday        # week containing yesterday
 tgp week --date -2           # week containing the date two days ago
 tgp week --verbose           # current week with daily breakdown
 tgp week -v --week -1        # last week with daily breakdown
+tgp week --json              # machine-readable report
 ```
 
 ### Flags
@@ -23,6 +24,7 @@ tgp week -v --week -1        # last week with daily breakdown
 | `--week N`  | `-w N`    | Relative week offset (0 = current, -1 = last, 2 = two weeks ahead)                        |
 | `--date D`  | `-d D`    | Week containing ISO date `D`, `yesterday`, or integer day offset (negative past, 0 today) |
 | `--verbose` | `-v`      | Show a per-day breakdown matrix for each project                                          |
+| `--json`    |           | Print a JSON report with all seven days, with or without `-v`                             |
 
 `--date` and `--week` are mutually exclusive. `--verbose` can be combined with either.
 Positive `--date` offsets select future local calendar dates, matching the signed-offset
@@ -55,7 +57,7 @@ Project Beta    1h15m  2h00m  3h00m      -  2h00m      -      -    8h15m
 Daily Total     3h45m  5h00m  4h00m  3h30m  7h30m      -      -   23h45m
 ```
 
-## Details
+## Text output details
 
 - Weeks run Monday through Sunday
 - Displays ISO week number and date range
@@ -65,3 +67,77 @@ Daily Total     3h45m  5h00m  4h00m  3h30m  7h30m      -      -   23h45m
 - Entries without a project are excluded from per-project totals but included in the grand total
 - In verbose mode, entries without a project appear as `—` and are sorted last
 - Column widths are calculated dynamically based on the widest value in each column
+
+## JSON output
+
+`--json` follows the [daily report conventions](entry-list.md#json-output). It always includes
+all seven local dates per project and for the workspace, even without `-v`. The bounds are inclusive.
+`week` and `year` are the ISO week number and ISO week-year, which can differ from the calendar
+year at New Year. Time counts toward the entry's local start day.
+
+```bash
+tgp week -w -1 --json | jq '.projects | sort_by(-.duration_seconds)'
+```
+
+Example (formatted for readability):
+
+```json
+{
+  "workspace_id": "123456",
+  "timezone": "Asia/Bangkok",
+  "week": 52,
+  "year": 2026,
+  "start_date": "2026-12-21",
+  "end_date": "2026-12-27",
+  "projects": [
+    {
+      "project_id": "1001",
+      "project_name": "Dev-Pilot",
+      "duration_seconds": 9000,
+      "daily_seconds": {
+        "2026-12-21": 3600,
+        "2026-12-22": 0,
+        "2026-12-23": 0,
+        "2026-12-24": 0,
+        "2026-12-25": 5400,
+        "2026-12-26": 0,
+        "2026-12-27": 0
+      }
+    }
+  ],
+  "daily_seconds": {
+    "2026-12-21": 3600,
+    "2026-12-22": 0,
+    "2026-12-23": 0,
+    "2026-12-24": 0,
+    "2026-12-25": 5400,
+    "2026-12-26": 0,
+    "2026-12-27": 0
+  },
+  "total_seconds": 9000
+}
+```
+
+Empty week:
+
+```json
+{
+  "workspace_id": "123456",
+  "timezone": "Asia/Bangkok",
+  "week": 51,
+  "year": 2026,
+  "start_date": "2026-12-14",
+  "end_date": "2026-12-20",
+  "projects": [],
+  "daily_seconds": {
+    "2026-12-14": 0,
+    "2026-12-15": 0,
+    "2026-12-16": 0,
+    "2026-12-17": 0,
+    "2026-12-18": 0,
+    "2026-12-19": 0,
+    "2026-12-20": 0
+  },
+  "total_seconds": 0
+}
+```
