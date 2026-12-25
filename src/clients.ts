@@ -1,26 +1,21 @@
 import { get } from './api.js';
+import { resolveName } from './resolve-name.js';
 
 interface Client {
   id: number;
   name: string;
-  wid: number;
+  archived: boolean;
 }
 
-export async function resolveClientId(wsId: number, clientInput: string): Promise<number> {
+export async function resolveClientId(wsId: number, clientInput: string): Promise<string> {
   if (/^\d+$/.test(clientInput)) {
-    return Number(clientInput);
+    return clientInput;
   }
 
-  const clients = await get<Client[]>(`/workspaces/${wsId}/clients`);
-  const matches = clients.filter((c) => c.name.toLowerCase() === clientInput.toLowerCase());
-
-  if (matches.length === 0) {
-    throw new Error(`Client "${clientInput}" not found.`);
-  }
-  if (matches.length > 1) {
-    const list = matches.map((c) => `  ${c.id}  ${c.name}`).join('\n');
-    throw new Error(`Multiple clients match "${clientInput}":\n${list}`);
-  }
-
-  return matches[0].id;
+  const clients = await get<Client[]>(`/workspaces/${wsId}/clients?status=active`);
+  return resolveName(
+    'Client',
+    clientInput,
+    clients.filter((client) => client.archived === false)
+  );
 }

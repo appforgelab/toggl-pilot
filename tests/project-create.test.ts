@@ -118,13 +118,13 @@ describe('projectCreate command', () => {
   });
 
   it('creates project with client name (resolved to ID)', async () => {
-    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123, archived: false }]);
     mockedPost.mockResolvedValue({ id: 103, name: 'Big Project', client_id: 50, client_name: 'Acme Corp' });
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await projectCreate(['Big Project', '-c', 'Acme Corp']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients?status=active');
     expect(mockedPost).toHaveBeenCalledWith('/workspaces/123/projects', {
       name: 'Big Project',
       workspace_id: 123,
@@ -154,18 +154,18 @@ describe('projectCreate command', () => {
   });
 
   it('treats hex-like client input as a name, not a number', async () => {
-    mockedGet.mockResolvedValue([{ id: 16, name: '0x10', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 16, name: '0x10', wid: 123, archived: false }]);
     mockedPost.mockResolvedValue({ id: 106, name: 'Test', client_id: 16, client_name: '0x10' });
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await projectCreate(['Test', '-c', '0x10']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients?status=active');
     logSpy.mockRestore();
   });
 
   it('creates project with all options combined', async () => {
-    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123, archived: false }]);
     mockedPost.mockResolvedValue({ id: 105, name: 'Full', client_id: 50, client_name: 'Acme Corp' });
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -183,7 +183,7 @@ describe('projectCreate command', () => {
   });
 
   it('exits when client name not found', async () => {
-    mockedGet.mockResolvedValue([{ id: 50, name: 'Other Corp', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 50, name: 'Other Corp', wid: 123, archived: false }]);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
@@ -199,8 +199,8 @@ describe('projectCreate command', () => {
 
   it('exits on ambiguous client name match', async () => {
     mockedGet.mockResolvedValue([
-      { id: 50, name: 'Acme Corp', wid: 123 },
-      { id: 51, name: 'acme corp', wid: 123 },
+      { id: 50, name: 'Acme Corp', wid: 123, archived: false },
+      { id: 51, name: 'acme corp', wid: 123, archived: false },
     ]);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
@@ -210,7 +210,7 @@ describe('projectCreate command', () => {
     await expect(projectCreate(['Project', '-c', 'Acme Corp'])).rejects.toThrow('exit');
 
     expect(errorSpy).toHaveBeenCalledWith(
-      'Multiple clients match "Acme Corp":\n  50  Acme Corp\n  51  acme corp'
+      'Multiple clients match "Acme Corp". Use the numeric client ID:\n  50  Acme Corp\n  51  acme corp'
     );
     expect(exitSpy).toHaveBeenCalledWith(1);
     exitSpy.mockRestore();

@@ -67,12 +67,14 @@ offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`
 
 ### Clients
 
-| Command                               | Description            | Docs                                           |
-| ------------------------------------- | ---------------------- | ---------------------------------------------- |
-| `tgp client-list`                     | List workspace clients | [docs/client-list.md](docs/client-list.md)     |
-| `tgp client-add "Name" [--notes "x"]` | Create a client        | [docs/client-add.md](docs/client-add.md)       |
-| `tgp client-delete <id>`              | Delete a client        | [docs/client-delete.md](docs/client-delete.md) |
-| `tgp client-rename <id> "New Name"`   | Rename a client        | [docs/client-rename.md](docs/client-rename.md) |
+`<client>` accepts an active client name (case-insensitive) or a numeric ID.
+
+| Command                                 | Description            | Docs                                           |
+| --------------------------------------- | ---------------------- | ---------------------------------------------- |
+| `tgp client-list`                       | List workspace clients | [docs/client-list.md](docs/client-list.md)     |
+| `tgp client-add "Name" [--notes "x"]`   | Create a client        | [docs/client-add.md](docs/client-add.md)       |
+| `tgp client-delete <client>`            | Delete a client        | [docs/client-delete.md](docs/client-delete.md) |
+| `tgp client-rename <client> "New Name"` | Rename a client        | [docs/client-rename.md](docs/client-rename.md) |
 
 ### Projects
 
@@ -88,12 +90,14 @@ offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`
 
 ### Tags
 
-| Command                          | Description  | Docs                                     |
-| -------------------------------- | ------------ | ---------------------------------------- |
-| `tgp tag-list`                   | List tags    | [docs/tag-list.md](docs/tag-list.md)     |
-| `tgp tag-create "Tag Name"`      | Create a tag | [docs/tag-create.md](docs/tag-create.md) |
-| `tgp tag-rename <id> "New Name"` | Rename a tag | [docs/tag-rename.md](docs/tag-rename.md) |
-| `tgp tag-delete <id>`            | Delete a tag | [docs/tag-delete.md](docs/tag-delete.md) |
+`<tag>` accepts a tag name (case-insensitive) or a numeric ID.
+
+| Command                           | Description  | Docs                                     |
+| --------------------------------- | ------------ | ---------------------------------------- |
+| `tgp tag-list`                    | List tags    | [docs/tag-list.md](docs/tag-list.md)     |
+| `tgp tag-create "Tag Name"`       | Create a tag | [docs/tag-create.md](docs/tag-create.md) |
+| `tgp tag-rename <tag> "New Name"` | Rename a tag | [docs/tag-rename.md](docs/tag-rename.md) |
+| `tgp tag-delete <tag>`            | Delete a tag | [docs/tag-delete.md](docs/tag-delete.md) |
 
 ## Configuration
 

@@ -1,23 +1,20 @@
 import { isApiStatus } from '../api-error.js';
 import { config } from '../config.js';
 import { del } from '../api.js';
+import { resolveClientId } from '../clients.js';
 
-export const clientDeleteUsage = 'tgp client-delete <client_id>';
+export const clientDeleteUsage = 'tgp client-delete <client>';
 
 export async function clientDelete(args: string[]) {
-  const clientId = args[0];
+  const clientInput = args[0];
 
-  if (!clientId) {
+  if (!clientInput) {
     console.error(`Usage: ${clientDeleteUsage}`);
     process.exit(1);
   }
 
-  if (isNaN(Number(clientId))) {
-    console.error(`Invalid client ID: "${clientId}". Must be a number.`);
-    process.exit(1);
-  }
-
   const wsId = await config.getWorkspaceId();
+  const clientId = await resolveClientId(wsId, clientInput);
 
   try {
     await del(`/workspaces/${wsId}/clients/${clientId}`);

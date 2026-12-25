@@ -51,7 +51,7 @@ export async function projectCreate(args: string[]) {
 
   if (client) {
     try {
-      body.client_id = await resolveClientId(wsId, client);
+      body.client_id = Number(await resolveClientId(wsId, client));
     } catch (e) {
       console.error((e as Error).message);
       process.exit(1);
