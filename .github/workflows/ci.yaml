@@ -49,3 +49,6 @@ jobs:
 
       - name: Run format check
         run: npm run format:check
+
+      - name: Build and smoke-test the installed CLI
+        run: scripts/smoke-test.sh
