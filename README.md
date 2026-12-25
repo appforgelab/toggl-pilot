@@ -55,6 +55,10 @@ offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`
 
 ### Entries
 
+For `track` and `entry-edit`, choose `-p` / `--project` for a name or `--project-id`
+for an ID. For example, `-p 123` looks up the project named `123`, while
+`--project-id 123` uses ID `123` without a project lookup.
+
 | Command                                 | Description                 | Docs                                         |
 | --------------------------------------- | --------------------------- | -------------------------------------------- |
 | `tgp entry-list`                        | List time entries for a day | [docs/entry-list.md](docs/entry-list.md)     |

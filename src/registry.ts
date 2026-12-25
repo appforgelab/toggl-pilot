@@ -155,6 +155,7 @@ export const COMMANDS: Command[] = [
     options: trackOptions,
     examples: [
       'tgp track "Code review" -p "Dev-Pilot" -t dev,review',
+      'tgp track "Code review" --project-id 12345',
       'tgp track "Standup" --at 09:00 --dur 30m',
       'tgp track "Bug fix" --at 14:00 --dur 1h --date yesterday',
     ],
@@ -196,6 +197,7 @@ export const COMMANDS: Command[] = [
     options: entryEditOptions,
     examples: [
       'tgp entry-edit 4383745312 -d "Fixed typo" -t dev,review',
+      'tgp entry-edit 4383745312 --project-id 12345',
       'tgp entry-edit 4383745312 --start 11:20 --dur 1h30m',
       'tgp entry-edit 4383745312 --start 2026-07-14T11:20:00+07:00',
     ],

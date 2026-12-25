@@ -74,7 +74,7 @@ describe('entryEdit command', () => {
       await expect(entryEdit(args)).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith(
-        'Usage: tgp entry-edit <entry_id> [-d "New desc"] [-p "Project"] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]'
+        'Usage: tgp entry-edit <entry_id> [-d "New desc"] [-p <name>|--project-id <id>] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]'
       );
       expect(exitSpy).toHaveBeenCalledWith(1);
       expect(mockedGet).not.toHaveBeenCalled();
@@ -106,6 +106,42 @@ describe('entryEdit command', () => {
     );
     expect(mockedPut.mock.calls[0][1]).not.toHaveProperty('tags');
     expect(mockedPut.mock.calls[0][1]).not.toHaveProperty('tag_action');
+  });
+
+  it.each([
+    { flags: ['--project-id=7', '--project', 'Dev'], message: 'Cannot use both --project and --project-id' },
+    { flags: ['--project-id='], message: 'Missing value for --project-id' },
+    { flags: ['--project-id', '0'], message: 'Invalid project ID' },
+  ])('rejects $flags before fetching the entry', async ({ flags, message }) => {
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(entryEdit(['100', ...flags])).rejects.toThrow('exit');
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(message));
+      expect(mockedGet).not.toHaveBeenCalled();
+      expect(mockedPut).not.toHaveBeenCalled();
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("uses an explicit project ID in the entry's workspace without listing projects", async () => {
+    const entry = { ...baseEntry, workspace_id: 456 };
+    mockedGet.mockResolvedValueOnce(entry);
+    mockedPut.mockResolvedValueOnce({ ...entry, project_id: 123 });
+
+    await entryEdit(['100', '--project-id=123']);
+
+    expect(config.getWorkspaceId).not.toHaveBeenCalled();
+    expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/me/time_entries/100');
+    expect(mockedPut).toHaveBeenCalledExactlyOnceWith(
+      '/workspaces/456/time_entries/100',
+      expect.objectContaining({ workspace_id: 456, project_id: 123 })
+    );
   });
 
   it('edits project by name', async () => {
@@ -226,6 +262,28 @@ describe('entryEdit command', () => {
     logSpy.mockRestore();
   });
 
+  it('lists matching IDs without writing any edits for an ambiguous project name', async () => {
+    mockedGet.mockResolvedValueOnce(baseEntry).mockResolvedValueOnce([
+      { id: 10, name: 'Dev' },
+      { id: 20, name: 'DEV' },
+    ]);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(entryEdit(['100', '-p', 'dev', '-d', 'Updated'])).rejects.toThrow('exit');
+      expect(errorSpy).toHaveBeenCalledWith('Multiple projects match "dev". Use --project-id <id>:');
+      expect(errorSpy).toHaveBeenCalledWith('  10  Dev');
+      expect(errorSpy).toHaveBeenCalledWith('  20  DEV');
+      expect(mockedPut).not.toHaveBeenCalled();
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
   it('exits when project not found', async () => {
     mockedGet.mockImplementation((path: string) => {
       if (path.includes('/time_entries/')) return Promise.resolve({ ...baseEntry });
@@ -236,6 +294,7 @@ describe('entryEdit command', () => {
     });
 
     await expect(entryEdit(['100', '-p', 'Missing'])).rejects.toThrow('exit');
+    expect(mockedPut).not.toHaveBeenCalled();
 
     expect(exitSpy).toHaveBeenCalledWith(1);
     exitSpy.mockRestore();

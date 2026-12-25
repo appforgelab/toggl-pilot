@@ -9,10 +9,10 @@ import {
   parseCommandLine,
 } from '../utils.js';
 import type { CommandOption } from '../types.js';
-import { resolveEntryProjectIdOrExit } from './project-helpers.js';
+import { parseEntryProject, resolveEntryProjectIdOrExit } from './project-helpers.js';
 
 export const entryEditUsage =
-  'tgp entry-edit <entry_id> [-d "New desc"] [-p "Project"] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]';
+  'tgp entry-edit <entry_id> [-d "New desc"] [-p <name>|--project-id <id>] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]';
 
 export const entryEditOptions: CommandOption[] = [
   { short: '-d', long: '--description', value: '<text>', description: 'New description', text: true },
@@ -20,9 +20,10 @@ export const entryEditOptions: CommandOption[] = [
     short: '-p',
     long: '--project',
     value: '<name>',
-    description: 'New project name (case-insensitive)',
+    description: 'Project name (case-insensitive; 123 is a name)',
     text: true,
   },
+  { long: '--project-id', value: '<id>', description: 'Positive project ID instead of -p (no name lookup)' },
   {
     short: '-t',
     long: '--tags',
@@ -114,7 +115,7 @@ function buildUpdateBody(
 export function parseArgs(args: string[]): {
   id: string;
   description: string | null;
-  project: string | null;
+  project: string | number | null;
   tags: string[] | null;
   dur: string | null;
   start: string | null;
@@ -126,7 +127,7 @@ export function parseArgs(args: string[]): {
   const id = parseEntryId(positionals[0]);
 
   const description = values.get('--description') ?? null;
-  const project = values.get('--project') ?? null;
+  const project = parseEntryProject(values);
   const rawTags = values.get('--tags');
   const tags = rawTags === undefined ? null : normalizeTags(rawTags.split(','));
   const dur = values.get('--dur') ?? null;
@@ -143,7 +144,7 @@ export async function entryEdit(args: string[]) {
   const {
     id,
     description,
-    project: projectName,
+    project,
     tags: newTags,
     dur,
     start: startInput,
@@ -166,7 +167,7 @@ export async function entryEdit(args: string[]) {
   }
 
   const wsId = entry.workspace_id;
-  const projectId = projectName ? await resolveEntryProjectIdOrExit(wsId, projectName) : entry.project_id;
+  const projectId = project !== null ? await resolveEntryProjectIdOrExit(wsId, project) : entry.project_id;
 
   let newDuration = entry.duration;
   let newStop = entry.stop;
@@ -202,7 +203,7 @@ export async function entryEdit(args: string[]) {
   }
 
   const nextDescription = description ?? entry.description;
-  const hasEntryChanges = description !== null || projectName !== null || dur !== null || startInput !== null;
+  const hasEntryChanges = description !== null || project !== null || dur !== null || startInput !== null;
   const hasTagChanges =
     newTags !== null &&
     (diffTags(normalizeTags(entry.tags), newTags).length > 0 ||

@@ -30,6 +30,12 @@ describe('track command', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const cases: Array<{ args: string[]; message: string }> = [
+      {
+        args: ['Work', '-p', '007', '--project-id', '7'],
+        message: 'Cannot use both --project and --project-id',
+      },
+      { args: ['Work', '--project-id', ''], message: 'Missing value for --project-id' },
+      { args: ['Work', '--project-id', '9007199254740992'], message: 'Invalid project ID' },
       { args: ['Work', '-p', 'Project', '--at', '09:00'], message: 'Both --at and --dur' },
       { args: ['Work', '-p', 'Project', '--dur', '30m'], message: 'Both --at and --dur' },
       { args: ['Work', '-p', 'Project', '--date', 'yesterday'], message: '--date requires both' },
@@ -89,7 +95,7 @@ describe('track command', () => {
       await expect(track(args)).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith(
-        'Usage: tgp track "Description" [-p "Project name"] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]'
+        'Usage: tgp track "Description" [-p <name>|--project-id <id>] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]'
       );
       expect(exitSpy).toHaveBeenCalledWith(1);
       expect(mockedGet).not.toHaveBeenCalled();
@@ -154,6 +160,19 @@ describe('track command', () => {
     );
   });
 
+  it('uses an explicit project ID in the configured workspace without listing projects', async () => {
+    mockedPost.mockResolvedValueOnce({ id: 1000, project_id: 7, project_name: 'Dev' });
+
+    await track(['Work', '--project-id', '007']);
+
+    expect(config.getWorkspaceId).toHaveBeenCalledTimes(1);
+    expect(mockedGet).not.toHaveBeenCalled();
+    expect(mockedPost).toHaveBeenCalledExactlyOnceWith(
+      '/workspaces/123/time_entries',
+      expect.objectContaining({ workspace_id: 123, project_id: 7 })
+    );
+  });
+
   it('looks up numeric project names in the active workspace before starting the timer', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2025-06-15T10:00:00Z'));
@@ -184,9 +203,16 @@ describe('track command', () => {
     });
 
     await expect(track(['Work', '-p', 'Missing'])).rejects.toThrow('exit');
+    expect(mockedPost).not.toHaveBeenCalled();
 
     expect(exitSpy).toHaveBeenCalledWith(1);
     exitSpy.mockRestore();
+  });
+
+  it('does not use a rounded project ID from a name lookup', async () => {
+    mockedGet.mockResolvedValueOnce([{ id: Number.MAX_SAFE_INTEGER + 1, name: 'Dev' }]);
+    await expect(track(['Work', '-p', 'Dev'])).rejects.toThrow('Cannot safely resolve the project ID');
+    expect(mockedPost).not.toHaveBeenCalled();
   });
 
   it('exits on ambiguous project match', async () => {
@@ -198,10 +224,20 @@ describe('track command', () => {
       throw new Error('exit');
     });
 
-    await expect(track(['Work', '-p', 'project'])).rejects.toThrow('exit');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
+    try {
+      await expect(track(['Work', '-p', 'project'])).rejects.toThrow('exit');
+
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(errorSpy).toHaveBeenCalledWith('Multiple projects match "project". Use --project-id <id>:');
+      expect(errorSpy).toHaveBeenCalledWith('  10  Project');
+      expect(errorSpy).toHaveBeenCalledWith('  20  project');
+      expect(mockedPost).not.toHaveBeenCalled();
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
   });
 
   it('creates a timed entry with --at and --dur', async () => {

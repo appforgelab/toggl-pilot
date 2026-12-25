@@ -20,6 +20,19 @@ describe('track parseArgs', () => {
     expect(result.project).toBe('Dev-Pilot');
   });
 
+  it('distinguishes numeric project names from IDs up to the safe integer limit', () => {
+    const value = String(Number.MAX_SAFE_INTEGER);
+    expect(parseArgs(['Work', '--project', value]).project).toBe(value);
+    expect(parseArgs(['Work', '--project-id', value]).project).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it.each(['0', '-1', '1.5', '0x10', '1e2', ' 123', 'Dev', '9007199254740992'])(
+    'rejects invalid project ID %j',
+    (value) => {
+      expect(() => parseArgs(['Work', `--project-id=${value}`])).toThrow('Invalid project ID');
+    }
+  );
+
   it('parses --project long form', () => {
     const result = parseArgs(['Fix bug', '--project', 'Dev-Pilot']);
     expect(result.project).toBe('Dev-Pilot');
@@ -184,7 +197,7 @@ describe('track parseArgs', () => {
       'Missing value for -d. Expected <date>: YYYY-MM-DD or "yesterday" (requires --at and --dur).'
     );
     expect(() => parseArgs(['Work', '-p'])).toThrow(
-      'Missing value for -p. Expected <name>: Project name (case-insensitive).'
+      'Missing value for -p. Expected <name>: Project name (case-insensitive; 123 is a name).'
     );
   });
 

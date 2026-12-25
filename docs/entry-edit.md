@@ -9,7 +9,7 @@ keeps its end time fixed and recomputes the duration.
 ## Usage
 
 ```bash
-tgp entry-edit <entry_id> [-d "New description"] [-p "Project name"] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]
+tgp entry-edit <entry_id> [-d "New desc"] [-p <name>|--project-id <id>] [-t tag1,tag2] [--dur 1h30m] [--start [H]H:MM]
 ```
 
 ## Examples
@@ -17,6 +17,7 @@ tgp entry-edit <entry_id> [-d "New description"] [-p "Project name"] [-t tag1,ta
 ```bash
 tgp entry-edit 4383745312 -d "Updated description"
 tgp entry-edit 4383745312 -p "Dev-Pilot"
+tgp entry-edit 4383745312 --project-id 12345
 tgp entry-edit 4383745312 -t dev,review
 tgp entry-edit 4383745312 --dur 1h30m
 tgp entry-edit 4383745312 --start 11:20
@@ -32,11 +33,23 @@ tgp entry-edit 4383745312 --start 11:20 --dur 1h30m
 | --------------- | ----- | --------------------------------------------------- |
 | `--description` | `-d`  | New description                                     |
 | `--project`     | `-p`  | New project name (case-insensitive)                 |
+| `--project-id`  |       | Project ID instead of a name (skips the lookup)     |
 | `--tags`        | `-t`  | New tags (replaces existing)                        |
 | `--dur`         |       | New duration (e.g. `1h30m`, `2h`, `45m`)            |
 | `--start`       |       | New start time (`[H]H:MM` today local, or ISO 8601) |
 
 You must provide at least one option. Find the entry ID using `tgp entry-list`.
+
+## Choosing a project
+
+Use either `-p` / `--project` or `--project-id`, not both. The project must belong
+to the entry's workspace, even if a different workspace is active.
+
+- `-p` matches an exact name, ignoring case. Even `-p 123` looks for a project
+  named `123`. If no project matches or several match, no edits are applied.
+  For multiple matches, retry with one of the listed IDs.
+- `--project-id 123` selects ID `123` without listing projects. Use decimal
+  digits only, from 1 to 9007199254740991. The entry itself is still fetched.
 
 ## Editing the start time
 

@@ -10,19 +10,20 @@ import {
   formatDate,
   parseCommandLine,
 } from '../utils.js';
-import { resolveEntryProjectIdOrExit } from './project-helpers.js';
+import { parseEntryProject, resolveEntryProjectIdOrExit } from './project-helpers.js';
 
 export const trackUsage =
-  'tgp track "Description" [-p "Project name"] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]';
+  'tgp track "Description" [-p <name>|--project-id <id>] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]';
 
 export const trackOptions: CommandOption[] = [
   {
     short: '-p',
     long: '--project',
     value: '<name>',
-    description: 'Project name (case-insensitive)',
+    description: 'Project name (case-insensitive; 123 is a name)',
     text: true,
   },
+  { long: '--project-id', value: '<id>', description: 'Positive project ID instead of -p (no name lookup)' },
   { short: '-t', long: '--tags', value: '<tags>', description: 'Comma-separated tag names', text: true },
   { long: '--at', value: '<time>', description: 'Start time as [H]H:MM (requires --dur)' },
   { long: '--dur', value: '<duration>', description: 'Duration, e.g. 30m, 1h, 1h30m (requires --at)' },
@@ -38,7 +39,7 @@ const USAGE = `Usage: ${trackUsage}`;
 
 export function parseArgs(args: string[]): {
   description: string;
-  project: string | null;
+  project: string | number | null;
   tags: string[];
   at: string | null;
   dur: string | null;
@@ -53,7 +54,7 @@ export function parseArgs(args: string[]): {
   const tags = values.get('--tags');
   return {
     description,
-    project: values.get('--project') ?? null,
+    project: parseEntryProject(values),
     tags: tags === undefined ? [] : tags.split(',').map((t) => t.trim()),
     at: values.get('--at') ?? null,
     dur: values.get('--dur') ?? null,
@@ -62,14 +63,7 @@ export function parseArgs(args: string[]): {
 }
 
 export async function track(args: string[]) {
-  const {
-    description,
-    project: projectName,
-    tags,
-    at,
-    dur,
-    date: rawDate,
-  } = parseOrExit(() => parseArgs(args));
+  const { description, project, tags, at, dur, date: rawDate } = parseOrExit(() => parseArgs(args));
 
   // All local checks run before any request so invalid input never spends API quota.
   const isTimed = at !== null && dur !== null;
@@ -95,7 +89,7 @@ export async function track(args: string[]) {
   const duration = dur ? parseDuration(dur) : -1;
 
   const wsId = await config.getWorkspaceId();
-  const projectId = projectName ? await resolveEntryProjectIdOrExit(wsId, projectName) : null;
+  const projectId = project !== null ? await resolveEntryProjectIdOrExit(wsId, project) : null;
   const startTime = timedStart ?? new Date().toISOString();
 
   const entry = await post<TimeEntry>(`/workspaces/${wsId}/time_entries`, {
