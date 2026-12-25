@@ -148,8 +148,8 @@ describe('parseWeekArgs', () => {
   );
 
   it('rejects unknown flags', () => {
-    expect(() => parseWeekArgs(['--json'])).toThrow(
-      'Unknown flag: --json. Valid flags: -d/--date, -w/--week, -v/--verbose'
+    expect(() => parseWeekArgs(['--unknown'])).toThrow(
+      'Unknown flag: --unknown. Valid flags: -d/--date, -w/--week, -v/--verbose, --json'
     );
   });
 
@@ -174,7 +174,7 @@ describe('parseWeekArgs', () => {
 
   it('rejects positional arguments', () => {
     expect(() => parseWeekArgs(['last'])).toThrow(
-      'Usage: tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v]'
+      'Usage: tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v] [--json]'
     );
   });
 

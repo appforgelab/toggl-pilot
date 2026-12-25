@@ -1,4 +1,5 @@
-import { getReportData, projectLabels } from '../reports.js';
+import { weekJson } from '../report-json.js';
+import { entrySeconds, getReportData, projectDays, projectLabels } from '../reports.js';
 import { isValidTimeEntryWindow } from '../time-entries.js';
 import {
   formatDuration,
@@ -10,7 +11,7 @@ import {
 } from '../utils.js';
 import type { CommandOption, TimeEntry } from '../types.js';
 
-export const weekUsage = 'tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v]';
+export const weekUsage = 'tgp week [-d YYYY-MM-DD|yesterday|<offset>] [-w <offset>] [-v] [--json]';
 
 export const weekOptions: CommandOption[] = [
   {
@@ -28,9 +29,10 @@ export const weekOptions: CommandOption[] = [
     negativeNumber: true,
   },
   { short: '-v', long: '--verbose', description: 'Show a per-day breakdown for each project' },
+  { long: '--json', description: 'Print the weekly report as JSON, including daily totals' },
 ];
 
-export function getWeekBounds(refDate: Date): { monday: Date; sunday: Date; weekNumber: number } {
+export function getWeekBounds(refDate: Date) {
   const d = new Date(refDate);
   d.setHours(12, 0, 0, 0);
   const dayOfWeek = d.getDay();
@@ -39,11 +41,10 @@ export function getWeekBounds(refDate: Date): { monday: Date; sunday: Date; week
   monday.setDate(d.getDate() + offsetToMonday);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  const weekNumber = getISOWeekNumber(monday);
-  return { monday, sunday, weekNumber };
+  return { monday, sunday, ...getISOWeek(monday) };
 }
 
-function getISOWeekNumber(date: Date): number {
+function getISOWeek(date: Date) {
   const y = date.getFullYear();
   const m = date.getMonth();
   const day = date.getDate();
@@ -51,7 +52,8 @@ function getISOWeekNumber(date: Date): number {
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  const weekNumber = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { weekNumber, year: d.getUTCFullYear() };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -62,11 +64,11 @@ function formatShortDate(date: Date): string {
 
 const USAGE = `Usage: ${weekUsage}`;
 
-export function parseWeekArgs(args: string[]): { refDate: Date; verbose: boolean } {
+export function parseWeekArgs(args: string[]) {
   const { values, flags } = parseOptions(args, weekOptions, USAGE);
   const date = values.get('--date');
   const weekOffset = values.get('--week');
-  const verbose = flags.has('--verbose');
+  const output = { verbose: flags.has('--verbose'), json: flags.has('--json') };
 
   if (date !== undefined && weekOffset !== undefined) {
     throw new Error('Cannot use both --date and --week');
@@ -82,38 +84,24 @@ export function parseWeekArgs(args: string[]): { refDate: Date; verbose: boolean
     if (!isValidTimeEntryWindow(monday, 7)) {
       throw new Error(`Invalid week: ${weekOffset}. Use a smaller integer week offset.`);
     }
-    return { refDate: monday, verbose };
+    return { refDate: monday, ...output };
   }
 
-  if (date === undefined) return { refDate: new Date(), verbose };
+  if (date === undefined) return { refDate: new Date(), ...output };
   const refDate = parseDateValue(date);
   if (!isValidTimeEntryWindow(getWeekBounds(refDate).monday, 7)) {
     throw new Error(`Invalid date: ${date}. Use a smaller integer day offset.`);
   }
-  return { refDate, verbose };
+  return { refDate, ...output };
 }
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-function getDayIndex(isoStart: string): number {
-  const dow = new Date(isoStart).getDay();
-  return dow === 0 ? 6 : dow - 1;
-}
 
 export function buildProjectDayMap(
   entries: TimeEntry[],
   projectMap: Map<number, string>
 ): Map<string, number[]> {
-  const byProject = new Map<number | null, number[]>();
-  for (const entry of entries) {
-    const durationSec =
-      entry.duration < 0 ? Math.floor((Date.now() - new Date(entry.start).getTime()) / 1000) : entry.duration;
-    const dayIdx = getDayIndex(entry.start);
-    const row = byProject.get(entry.project_id) ?? [0, 0, 0, 0, 0, 0, 0];
-    row[dayIdx] += durationSec;
-    byProject.set(entry.project_id, row);
-  }
-
+  const byProject = projectDays(entries, Date.now());
   const labels = projectLabels(entries, projectMap);
   const rows = new Map<string, number[]>();
   for (const [id, row] of byProject) {
@@ -206,10 +194,16 @@ export function renderVerboseMatrix(
 }
 
 export async function week(args: string[]) {
-  const { refDate, verbose } = parseOrExit(() => parseWeekArgs(args));
-  const { monday, sunday, weekNumber } = getWeekBounds(refDate);
+  const { refDate, verbose, json } = parseOrExit(() => parseWeekArgs(args));
+  const bounds = getWeekBounds(refDate);
+  const { monday, sunday, weekNumber } = bounds;
 
-  const { timeEntries, projectMap } = await getReportData(monday, 7);
+  const report = await getReportData(monday, 7, json);
+  if (json) {
+    console.log(JSON.stringify(weekJson(report, bounds)));
+    return;
+  }
+  const { timeEntries, projectMap } = report;
 
   if (timeEntries.length === 0) {
     console.log(
@@ -228,9 +222,9 @@ export async function week(args: string[]) {
   const totals = new Map<number, number>();
   let grandTotal = 0;
 
+  const now = Date.now();
   for (const entry of timeEntries) {
-    const durationSec =
-      entry.duration < 0 ? Math.floor((Date.now() - new Date(entry.start).getTime()) / 1000) : entry.duration;
+    const durationSec = entrySeconds(entry, now);
 
     if (entry.project_id !== null) {
       totals.set(entry.project_id, (totals.get(entry.project_id) ?? 0) + durationSec);

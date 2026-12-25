@@ -282,6 +282,12 @@ describe('renderCommandHelp', () => {
     );
   });
 
+  it.each(['entry-list', 'week'])('documents the %s JSON flag and example', (command) => {
+    const help = renderCommandHelp(findCommand(command)!);
+    expect(help.split('\n')[0]).toContain('[--json]');
+    expect(help).toContain(`tgp ${command} --json`);
+  });
+
   it('omits empty sections but always lists the help flag', () => {
     expect(renderCommandHelp(findCommand('stop')!)).toBe(
       [
