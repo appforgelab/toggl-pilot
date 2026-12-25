@@ -4,6 +4,7 @@ import { isHelpFlag, renderCommandHelp, renderGlobalHelp } from '../src/help.js'
 import { workspaceListOptions, parseArgs as parseWorkspaceList } from '../src/commands/workspace-list.js';
 import { entryListOptions, parseArgs as parseEntryList } from '../src/commands/entry-list.js';
 import { trackOptions, parseArgs as parseTrack } from '../src/commands/track.js';
+import { currentOptions, parseArgs as parseCurrent } from '../src/commands/current.js';
 import { entryEditOptions, parseArgs as parseEntryEdit } from '../src/commands/entry-edit.js';
 import { weekOptions, parseWeekArgs } from '../src/commands/week.js';
 import { clientListOptions, parseArgs as parseClientList } from '../src/commands/client-list.js';
@@ -53,6 +54,7 @@ const PARSERS: [string, (args: string[]) => unknown, string[], string[][]][] = [
   ['workspace-list', parseWorkspaceList, [], [[]]],
   ['entry-list', parseEntryList, [], [[]]],
   ['track', parseTrack, ['Desc'], [[]]],
+  ['current', parseCurrent, [], [[]]],
   [
     'entry-edit',
     parseEntryEdit,
@@ -180,6 +182,7 @@ describe('command registry', () => {
     ['workspace-list', workspaceListOptions],
     ['entry-list', entryListOptions],
     ['track', trackOptions],
+    ['current', currentOptions],
     ['entry-edit', entryEditOptions],
     ['week', weekOptions],
     ['client-list', clientListOptions],
@@ -288,7 +291,7 @@ describe('renderCommandHelp', () => {
     );
   });
 
-  it.each(['entry-list', 'week', 'workspace-list', 'project-list', 'client-list', 'tag-list'])(
+  it.each(['entry-list', 'current', 'week', 'workspace-list', 'project-list', 'client-list', 'tag-list'])(
     'documents the %s JSON flag and example',
     (command) => {
       const help = renderCommandHelp(findCommand(command)!);

@@ -25,10 +25,12 @@ export async function getReportData(firstDay: Date, days: number, json: boolean)
   return { wsId, timeEntries, projectMap };
 }
 
+export function elapsedSeconds(start: string, now: number): number {
+  return Math.max(0, Math.floor((now - Date.parse(start)) / 1000));
+}
+
 export function entrySeconds(entry: TimeEntry, now: number): number {
-  return entry.duration < 0
-    ? Math.max(0, Math.floor((now - Date.parse(entry.start)) / 1000))
-    : entry.duration;
+  return entry.duration < 0 ? elapsedSeconds(entry.start, now) : entry.duration;
 }
 
 export function projectDays(entries: TimeEntry[], now: number): Map<number | null, number[]> {

@@ -5,6 +5,7 @@ import { workspaceList, workspaceListOptions, workspaceListUsage } from './comma
 import { workspaceUse, workspaceUseUsage } from './commands/workspace-use.js';
 import { entryList, entryListOptions, entryListUsage } from './commands/entry-list.js';
 import { track, trackOptions, trackUsage } from './commands/track.js';
+import { current, currentOptions, currentUsage } from './commands/current.js';
 import { stop } from './commands/stop.js';
 import { resume, resumeUsage } from './commands/resume.js';
 import { entryEdit, entryEditOptions, entryEditUsage } from './commands/entry-edit.js';
@@ -168,6 +169,19 @@ export const COMMANDS: Command[] = [
     ],
     requiresConfig: true,
     run: track,
+  },
+  {
+    name: 'current',
+    group: 'Entries',
+    summary: 'Show the running timer',
+    usage: currentUsage,
+    description:
+      'Show your running timer, even if it started on a previous day or in\n' +
+      'another workspace. If nothing is running, exit successfully.',
+    options: currentOptions,
+    examples: ['tgp current --json'],
+    requiresConfig: true,
+    run: current,
   },
   {
     name: 'stop',
