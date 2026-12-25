@@ -4,6 +4,7 @@ interface Project {
   id: number;
   name: string;
   active: boolean;
+  client_id?: number | null;
   client_name: string | null;
 }
 

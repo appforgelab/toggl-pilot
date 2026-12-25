@@ -1,29 +1,11 @@
-import { ApiError } from './api-error.js';
-import { config } from './config.js';
+import { checkJsonId, getOutputWorkspaceId } from './json-output.js';
 import { getWorkspaceProjects } from './projects.js';
 import { getTimeEntriesForDays } from './time-entries.js';
 import type { TimeEntry } from './types.js';
 import { DASH } from './utils.js';
 
-function checkId(id: number, kind: string) {
-  if (!Number.isSafeInteger(id) || id < 1) throw new Error(`Unsafe ${kind} ID in report.`);
-}
-
 export async function getReportData(firstDay: Date, days: number, json: boolean) {
-  try {
-    const wsId = await config.getWorkspaceId();
-    if (json) checkId(wsId, 'workspace');
-    return await loadReport(wsId, firstDay, days, json);
-  } catch (error) {
-    // Error bodies and JSON parser excerpts may contain private API data.
-    if (json && error instanceof ApiError) throw new Error(`Toggl API ${error.status}`, { cause: error });
-    if (json && error instanceof SyntaxError)
-      throw new Error('Invalid JSON from Toggl API.', { cause: error });
-    throw error;
-  }
-}
-
-async function loadReport(wsId: number, firstDay: Date, days: number, json: boolean) {
+  const wsId = await getOutputWorkspaceId(json);
   // /me/time_entries spans workspaces. Scope reports here, not in resume's shared date query.
   const entries = await getTimeEntriesForDays(firstDay, days);
   const timeEntries = entries.filter((entry) => entry.workspace_id === wsId);
@@ -31,8 +13,8 @@ async function loadReport(wsId: number, firstDay: Date, days: number, json: bool
     // Both JSON reports list projects in order of first chronological appearance.
     timeEntries.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     for (const entry of timeEntries) {
-      checkId(entry.id, 'entry');
-      if (entry.project_id !== null) checkId(entry.project_id, 'project');
+      checkJsonId(entry.id, 'entry');
+      if (entry.project_id !== null) checkJsonId(entry.project_id, 'project');
     }
   }
   const projectMap = new Map<number, string>();

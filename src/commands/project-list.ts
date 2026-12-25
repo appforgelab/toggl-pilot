@@ -1,25 +1,37 @@
-import { config } from '../config.js';
+import { getOutputWorkspaceId, jsonId } from '../json-output.js';
 import { getWorkspaceProjects } from '../projects.js';
 import { DASH, parseOptions, parseOrExit } from '../utils.js';
 import type { CommandOption } from '../types.js';
 
-export const projectListUsage = 'tgp project-list [--all|-a]';
+export const projectListUsage = 'tgp project-list [--all|-a] [--json]';
 
 export const projectListOptions: CommandOption[] = [
   { short: '-a', long: '--all', description: 'Include archived projects' },
+  { long: '--json', description: 'Print projects as JSON' },
 ];
 
-export function parseArgs(args: string[]): { includeArchived: boolean } {
-  return {
-    includeArchived: parseOptions(args, projectListOptions, `Usage: ${projectListUsage}`).flags.has('--all'),
-  };
+export function parseArgs(args: string[]) {
+  const { flags } = parseOptions(args, projectListOptions, `Usage: ${projectListUsage}`);
+  return { includeArchived: flags.has('--all'), json: flags.has('--json') };
 }
 
 export async function projectList(args: string[] = []) {
-  const { includeArchived } = parseOrExit(() => parseArgs(args));
-  const wsId = await config.getWorkspaceId();
+  const { includeArchived, json } = parseOrExit(() => parseArgs(args));
+  const wsId = await getOutputWorkspaceId(json);
   const list = await getWorkspaceProjects(wsId, includeArchived ? 'both' : 'true');
   const projects = includeArchived ? list : list.filter((p) => p.active);
+
+  if (json) {
+    const rows = projects.map((project) => ({
+      id: jsonId(project.id, 'project'),
+      name: project.name,
+      client_id: project.client_id == null ? null : jsonId(project.client_id, 'client'),
+      client_name: project.client_name?.trim() ? project.client_name : null,
+      status: project.active ? 'active' : 'archived',
+    }));
+    console.log(JSON.stringify({ workspace_id: String(wsId), projects: rows }));
+    return;
+  }
 
   if (projects.length === 0) {
     console.log('No projects found');
