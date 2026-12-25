@@ -5,7 +5,7 @@ Starts a running timer or logs a completed time entry with project and tags.
 ## Usage
 
 ```bash
-tgp track "Description" [-p "Project name"] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]
+tgp track "Description" [-p <name>|--project-id <id>] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]
 ```
 
 ## Running Timer
@@ -15,6 +15,7 @@ Omit `--at` and `--dur` to start a running timer:
 ```bash
 tgp track "Fixing login bug"
 tgp track "Code review" -p "Dev-Pilot"
+tgp track "Code review" --project-id 12345
 tgp track "Sprint planning" -p "Client-X" -t meeting,planning
 ```
 
@@ -41,19 +42,25 @@ tgp track "Bug fix" -p "Dev-Pilot" --at 14:00 --dur 1h --date 2025-06-05
 
 ## Options
 
-| Flag        | Short | Description                                                    |
-| ----------- | ----- | -------------------------------------------------------------- |
-| `--project` | `-p`  | Project name (case-insensitive)                                |
-| `--tags`    | `-t`  | Comma-separated tag names                                      |
-| `--at`      |       | Start time as `[H]H:MM` — requires `--dur`                     |
-| `--dur`     |       | Duration (e.g. `30m`, `1h`, `1h30m`) — requires `--at`         |
-| `--date`    | `-d`  | Date (`YYYY-MM-DD` or `yesterday`) — requires `--at` + `--dur` |
+| Flag           | Short | Description                                                    |
+| -------------- | ----- | -------------------------------------------------------------- |
+| `--project`    | `-p`  | Project name (case-insensitive)                                |
+| `--project-id` |       | Project ID instead of a name (skips the lookup)                |
+| `--tags`       | `-t`  | Comma-separated tag names                                      |
+| `--at`         |       | Start time as `[H]H:MM` — requires `--dur`                     |
+| `--dur`        |       | Duration (e.g. `30m`, `1h`, `1h30m`) — requires `--at`         |
+| `--date`       | `-d`  | Date (`YYYY-MM-DD` or `yesterday`) — requires `--at` + `--dur` |
 
 ## Project Lookup
 
-Projects are looked up by name (case-insensitive). If no match is found, you'll get an
-error. Use `tgp project-list` to see available names. If multiple projects share the
-same name, the ambiguous matches are listed.
+Use either `-p` / `--project` or `--project-id`, not both. The project must belong
+to the configured workspace. Use `tgp project-list` to see names and IDs.
+
+- `-p` matches an exact name, ignoring case. Even `-p 123` looks for a project
+  named `123`. If no project matches, nothing is logged. If several match,
+  retry with one of the listed IDs.
+- `--project-id 123` selects ID `123` without listing projects. Use decimal
+  digits only, from 1 to 9007199254740991.
 
 ## Output
 

@@ -21,7 +21,7 @@ function usageMentions(usage: string, token: string): boolean {
 
 /**
  * The positional tokens of a usage line: everything after `tgp <name>` except
- * option groups such as `[-p "Project"]` or `[--at [H]H:MM]` (brackets may nest).
+ * option groups such as `[-p <name>|--project-id <id>]` or `[--at [H]H:MM]` (brackets may nest).
  * Optional positionals keep their brackets, e.g. `[<entry_id>]`. Assumes balanced
  * brackets, which a separate test checks.
  */
@@ -79,6 +79,7 @@ const PARSERS: [string, (args: string[]) => unknown, string[], string[][]][] = [
 const SAMPLE_VALUES: Record<string, string> = {
   '--date': '2026-04-01',
   '--project': 'Dev',
+  '--project-id': '12345',
   '--tags': 'dev,review',
   '--at': '09:00',
   '--dur': '1h',
@@ -255,24 +256,26 @@ describe('renderCommandHelp', () => {
   it('renders usage, description, arguments, options, and examples', () => {
     expect(renderCommandHelp(findCommand('track')!)).toBe(
       [
-        'Usage: tgp track "Description" [-p "Project name"] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]',
+        'Usage: tgp track "Description" [-p <name>|--project-id <id>] [-t tag1,tag2] [--at [H]H:MM] [--dur 1h30m] [-d YYYY-MM-DD|yesterday]',
         '',
         'Start a running timer, or log a completed entry with --at and --dur.',
         "Tags that don't exist yet are created automatically.",
         '',
         'Arguments:',
-        '  "Description"         Entry description',
+        '  "Description"          Entry description',
         '',
         'Options:',
-        '  -p, --project <name>  Project name (case-insensitive)',
-        '  -t, --tags <tags>     Comma-separated tag names',
-        '      --at <time>       Start time as [H]H:MM (requires --dur)',
-        '      --dur <duration>  Duration, e.g. 30m, 1h, 1h30m (requires --at)',
-        '  -d, --date <date>     YYYY-MM-DD or "yesterday" (requires --at and --dur)',
-        '  -h, --help            Show this help',
+        '  -p, --project <name>   Project name (case-insensitive; 123 is a name)',
+        '      --project-id <id>  Positive project ID instead of -p (no name lookup)',
+        '  -t, --tags <tags>      Comma-separated tag names',
+        '      --at <time>        Start time as [H]H:MM (requires --dur)',
+        '      --dur <duration>   Duration, e.g. 30m, 1h, 1h30m (requires --at)',
+        '  -d, --date <date>      YYYY-MM-DD or "yesterday" (requires --at and --dur)',
+        '  -h, --help             Show this help',
         '',
         'Examples:',
         '  tgp track "Code review" -p "Dev-Pilot" -t dev,review',
+        '  tgp track "Code review" --project-id 12345',
         '  tgp track "Standup" --at 09:00 --dur 30m',
         '  tgp track "Bug fix" --at 14:00 --dur 1h --date yesterday',
       ].join('\n')

@@ -337,11 +337,11 @@ describe('main', () => {
     it.each([
       [
         ['track', '-p', 'Dev', '-wip'],
-        'Unknown flag: -wip. Valid flags: -p/--project, -t/--tags, --at, --dur, -d/--date. To pass a name that starts with "-", put -- after any options and before the name.',
+        'Unknown flag: -wip. Valid flags: -p/--project, --project-id, -t/--tags, --at, --dur, -d/--date. To pass a name that starts with "-", put -- after any options and before the name.',
       ],
       [
         ['track', '--tag', 'dev', 'Fix'],
-        'Unknown flag: --tag. Valid flags: -p/--project, -t/--tags, --at, --dur, -d/--date',
+        'Unknown flag: --tag. Valid flags: -p/--project, --project-id, -t/--tags, --at, --dur, -d/--date',
       ],
       [
         ['track', 'Fix', '--dur', '-30m'],
@@ -357,11 +357,11 @@ describe('main', () => {
       ],
       [
         ['track', '-x', 'Fix'],
-        'Unknown flag: -x. Valid flags: -p/--project, -t/--tags, --at, --dur, -d/--date. To pass a name that starts with "-", put -- after any options and before the name.',
+        'Unknown flag: -x. Valid flags: -p/--project, --project-id, -t/--tags, --at, --dur, -d/--date. To pass a name that starts with "-", put -- after any options and before the name.',
       ],
       [
         ['track', '-P', 'Dev', 'Fix'],
-        'Unknown flag: -P. Valid flags: -p/--project, -t/--tags, --at, --dur, -d/--date',
+        'Unknown flag: -P. Valid flags: -p/--project, --project-id, -t/--tags, --at, --dur, -d/--date',
       ],
     ])('checks the arguments before running the command: %j', (argv, message) => {
       expect(() => main(argv)).toThrow('exit');
