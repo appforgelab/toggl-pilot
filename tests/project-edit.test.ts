@@ -307,13 +307,13 @@ describe('projectEdit command', () => {
   });
 
   it('updates client by name', async () => {
-    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 50, name: 'Acme Corp', wid: 123, archived: false }]);
     mockedPut.mockResolvedValue(updatedProject);
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await projectEdit(['456', '-c', 'Acme Corp']);
 
-    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients');
+    expect(mockedGet).toHaveBeenCalledWith('/workspaces/123/clients?status=active');
     expect(mockedPut).toHaveBeenCalledWith('/workspaces/123/projects/456', {
       client_id: 50,
     });
@@ -334,7 +334,7 @@ describe('projectEdit command', () => {
   });
 
   it('exits when client name is not found', async () => {
-    mockedGet.mockResolvedValue([{ id: 50, name: 'Other Corp', wid: 123 }]);
+    mockedGet.mockResolvedValue([{ id: 50, name: 'Other Corp', wid: 123, archived: false }]);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
@@ -350,8 +350,8 @@ describe('projectEdit command', () => {
 
   it('exits on ambiguous client name match', async () => {
     mockedGet.mockResolvedValue([
-      { id: 50, name: 'Acme Corp', wid: 123 },
-      { id: 51, name: 'acme corp', wid: 123 },
+      { id: 50, name: 'Acme Corp', wid: 123, archived: false },
+      { id: 51, name: 'acme corp', wid: 123, archived: false },
     ]);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
@@ -361,7 +361,7 @@ describe('projectEdit command', () => {
     await expect(projectEdit(['456', '-c', 'Acme Corp'])).rejects.toThrow('exit');
 
     expect(errorSpy).toHaveBeenCalledWith(
-      'Multiple clients match "Acme Corp":\n  50  Acme Corp\n  51  acme corp'
+      'Multiple clients match "Acme Corp". Use the numeric client ID:\n  50  Acme Corp\n  51  acme corp'
     );
     expect(exitSpy).toHaveBeenCalledWith(1);
     exitSpy.mockRestore();

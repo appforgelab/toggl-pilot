@@ -66,6 +66,8 @@ export interface Command {
   run: (args: string[]) => void | Promise<void>;
 }
 
+const TAG_ARG = 'Tag ID or name (case-insensitive)';
+const CLIENT_ARG = 'Client ID or active client name (case-insensitive)';
 const PROJECT_ARG = 'Project ID or name (case-insensitive)';
 
 /**
@@ -250,7 +252,7 @@ export const COMMANDS: Command[] = [
     summary: 'Delete a client',
     usage: clientDeleteUsage,
     description: 'Delete a client from the workspace.',
-    arguments: [{ name: '<client_id>', description: 'Client ID from "tgp client-list"' }],
+    arguments: [{ name: '<client>', description: CLIENT_ARG, text: true }],
     requiresConfig: true,
     run: clientDelete,
   },
@@ -261,7 +263,7 @@ export const COMMANDS: Command[] = [
     usage: clientRenameUsage,
     description: 'Rename a client.',
     arguments: [
-      { name: '<client_id>', description: 'Client ID from "tgp client-list"' },
+      { name: '<client>', description: CLIENT_ARG, text: true },
       { name: '"New Name"', description: 'New client name', text: true },
     ],
     requiresConfig: true,
@@ -371,7 +373,7 @@ export const COMMANDS: Command[] = [
     usage: tagRenameUsage,
     description: 'Rename a tag.',
     arguments: [
-      { name: '<tag_id>', description: 'Tag ID from "tgp tag-list"' },
+      { name: '<tag>', description: TAG_ARG, text: true },
       { name: '"New Name"', description: 'New tag name', text: true },
     ],
     requiresConfig: true,
@@ -383,7 +385,7 @@ export const COMMANDS: Command[] = [
     summary: 'Delete a tag',
     usage: tagDeleteUsage,
     description: 'Delete a tag from the workspace.',
-    arguments: [{ name: '<tag_id>', description: 'Tag ID from "tgp tag-list"' }],
+    arguments: [{ name: '<tag>', description: TAG_ARG, text: true }],
     requiresConfig: true,
     run: tagDelete,
   },

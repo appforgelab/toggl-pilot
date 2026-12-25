@@ -299,7 +299,10 @@ describe('main', () => {
     );
 
     it.each([
-      [['tag-rename', '-5', 'Foo'], 'Unknown flag: -5.'],
+      [
+        ['tag-rename', '-5', 'Foo'],
+        'Unknown flag: -5. To pass a name that starts with "-", put -- after any options and before the name.',
+      ],
       [['tag-create', 'Bug', '-x'], 'Unknown flag: -x.'],
       [
         ['tag-rename', '5', '-wip'],
