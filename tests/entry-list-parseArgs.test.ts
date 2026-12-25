@@ -4,7 +4,7 @@ import { formatDate, localDateWithOffset, localYesterdayDate } from '../src/util
 
 describe('entry-list parseArgs', () => {
   it('defaults to today', () => {
-    expect(formatDate(parseArgs([]))).toBe(formatDate(new Date()));
+    expect(formatDate(parseArgs([]).date)).toBe(formatDate(new Date()));
   });
 
   it.each([
@@ -12,17 +12,17 @@ describe('entry-list parseArgs', () => {
     [['--date', '-2'], () => localDateWithOffset(-2)],
     [['-d', '2026-04-29'], () => new Date('2026-04-29T12:00:00')],
   ])('parses %j', (args, expected) => {
-    expect(formatDate(parseArgs(args))).toBe(formatDate(expected()));
+    expect(formatDate(parseArgs(args).date)).toBe(formatDate(expected()));
   });
 
   it('rejects a date given without -d', () => {
     expect(() => parseArgs(['yesterday'])).toThrow(
-      'Usage: tgp entry-list [-d YYYY-MM-DD|yesterday|<offset>]'
+      'Usage: tgp entry-list [-d YYYY-MM-DD|yesterday|<offset>] [--json]'
     );
   });
 
   it('rejects unknown flags', () => {
-    expect(() => parseArgs(['--all'])).toThrow('Unknown flag: --all. Valid flag: -d/--date');
+    expect(() => parseArgs(['--all'])).toThrow('Unknown flag: --all. Valid flags: -d/--date, --json');
   });
 
   it('rejects a repeated date', () => {

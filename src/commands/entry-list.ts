@@ -1,4 +1,5 @@
-import { getReportData, projectLabels } from '../reports.js';
+import { dayJson } from '../report-json.js';
+import { entrySeconds, getReportData, projectLabels } from '../reports.js';
 import { isValidTimeEntryWindow } from '../time-entries.js';
 import type { CommandOption } from '../types.js';
 import {
@@ -11,7 +12,7 @@ import {
   DASH,
 } from '../utils.js';
 
-export const entryListUsage = 'tgp entry-list [-d YYYY-MM-DD|yesterday|<offset>]';
+export const entryListUsage = 'tgp entry-list [-d YYYY-MM-DD|yesterday|<offset>] [--json]';
 
 export const entryListOptions: CommandOption[] = [
   {
@@ -21,25 +22,32 @@ export const entryListOptions: CommandOption[] = [
     description: 'YYYY-MM-DD, "yesterday", or a day offset (e.g. -2)',
     negativeNumber: true,
   },
+  { long: '--json', description: 'Print the daily report as JSON' },
 ];
 
 const USAGE = `Usage: ${entryListUsage}`;
 
-export function parseArgs(args: string[]): Date {
-  const date = parseOptions(args, entryListOptions, USAGE).values.get('--date');
-  if (date === undefined) return new Date();
-  const day = parseDateValue(date);
+export function parseArgs(args: string[]) {
+  const { values, flags } = parseOptions(args, entryListOptions, USAGE);
+  const date = values.get('--date');
+  const day = date === undefined ? new Date() : parseDateValue(date);
   if (!isValidTimeEntryWindow(day, 1)) {
     throw new Error(`Invalid date: ${date}. Use a smaller integer day offset.`);
   }
-  return day;
+  return { date: day, json: flags.has('--json') };
 }
 
 export async function entryList(args: string[]) {
-  const date = parseOrExit(() => parseArgs(args));
+  const { date, json } = parseOrExit(() => parseArgs(args));
   const dayStr = formatDate(date);
 
-  const { timeEntries, projectMap } = await getReportData(date, 1);
+  const report = await getReportData(date, 1, json);
+  const { timeEntries, projectMap } = report;
+  const now = Date.now();
+  if (json) {
+    console.log(JSON.stringify(dayJson(report, dayStr, now)));
+    return;
+  }
 
   if (timeEntries.length === 0) {
     console.log(`No time entries for ${dayStr}`);
@@ -47,7 +55,7 @@ export async function entryList(args: string[]) {
   }
 
   const labels = projectLabels(timeEntries, projectMap);
-  timeEntries.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+  timeEntries.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   console.log(`\nTime entries for ${dayStr}\n`);
 
@@ -69,9 +77,7 @@ export async function entryList(args: string[]) {
     const stop = entry.stop ? formatTime(entry.stop) : '...';
 
     const isRunning = entry.duration < 0;
-    const durationSec = isRunning
-      ? Math.floor((Date.now() - new Date(entry.start).getTime()) / 1000)
-      : entry.duration;
+    const durationSec = entrySeconds(entry, now);
     const dur = formatDuration(durationSec);
 
     const projectName = entry.project_id === null ? DASH : labels.get(entry.project_id)!;

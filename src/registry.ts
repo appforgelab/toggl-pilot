@@ -139,7 +139,12 @@ export const COMMANDS: Command[] = [
     usage: entryListUsage,
     description: 'List daily entries and project totals for the active workspace.\nDefaults to today.',
     options: entryListOptions,
-    examples: ['tgp entry-list -d yesterday', 'tgp entry-list -d -2', 'tgp entry-list -d 2026-04-29'],
+    examples: [
+      'tgp entry-list -d yesterday',
+      'tgp entry-list -d -2',
+      'tgp entry-list -d 2026-04-29',
+      'tgp entry-list --json',
+    ],
     requiresConfig: true,
     run: entryList,
   },
@@ -213,7 +218,7 @@ export const COMMANDS: Command[] = [
       'Show weekly project totals in the active workspace (Monday to Sunday).\n' +
       "Defaults to this week. --date and --week can't be combined.",
     options: weekOptions,
-    examples: ['tgp week -w -1', 'tgp week -d 2026-04-01', 'tgp week -v -w -1'],
+    examples: ['tgp week -w -1', 'tgp week -d 2026-04-01', 'tgp week -v -w -1', 'tgp week --json'],
     requiresConfig: true,
     run: week,
   },

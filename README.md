@@ -41,6 +41,10 @@ option with `=` (`tgp entry-edit 123 --description=-draft`). Day and week
 offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`).
 `-h` and `--help` always show help.
 
+For scripts, use [`tgp entry-list --json`](docs/entry-list.md#json-output) or
+[`tgp week --json`](docs/week.md#json-output). Both write one JSON object to
+stdout with string IDs and durations in seconds.
+
 ## Commands
 
 ### General
