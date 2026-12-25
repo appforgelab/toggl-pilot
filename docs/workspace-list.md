@@ -9,6 +9,7 @@ workspace ID to use in configuration.
 
 ```bash
 tgp workspace-list
+tgp workspace-list --json
 ```
 
 ## Output
@@ -26,3 +27,19 @@ tgp workspace-list
 | ------ | -------------------- |
 | ID     | Toggl workspace ID   |
 | Name   | Toggl workspace name |
+
+## JSON output
+
+`--json` returns the string ID and full name of each accessible workspace. It does
+not look up or mark the active workspace. Example (formatted for readability):
+
+```json
+{
+  "workspaces": [
+    { "id": "123456", "name": "Personal" },
+    { "id": "789012", "name": "AppForgeLab" }
+  ]
+}
+```
+
+Empty result: `{"workspaces":[]}`.
