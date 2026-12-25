@@ -24,21 +24,14 @@ describe('projectRestore command', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    { args: ['456', '789'] },
-    { args: ['Backend', 'Other'] },
-    { args: ['Backend', ''] },
-    { args: ['Backend', '', 'Other'] },
-    { args: ['', 'Backend'] },
-    { args: [''] },
-  ])('rejects invalid positional args with usage: $args', async ({ args }) => {
+  it('rejects an empty argument', async () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     try {
-      await expect(projectRestore(args)).rejects.toThrow('exit');
+      await expect(projectRestore([''])).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith('Usage: tgp project-restore <project>');
       expect(exitSpy).toHaveBeenCalledWith(1);
@@ -49,20 +42,6 @@ describe('projectRestore command', () => {
       exitSpy.mockRestore();
       errorSpy.mockRestore();
     }
-  });
-
-  it('exits with usage message when no ID provided', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(projectRestore([])).rejects.toThrow('exit');
-
-    expect(logSpy).toHaveBeenCalledWith('Usage: tgp project-restore <project>');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
-    logSpy.mockRestore();
   });
 
   it('exits when project name is not found', async () => {

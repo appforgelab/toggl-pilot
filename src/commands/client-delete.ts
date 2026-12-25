@@ -7,7 +7,7 @@ export const clientDeleteUsage = 'tgp client-delete <client_id>';
 export async function clientDelete(args: string[]) {
   const clientId = args[0];
 
-  if (args.length !== 1 || !clientId) {
+  if (!clientId) {
     console.error(`Usage: ${clientDeleteUsage}`);
     process.exit(1);
   }

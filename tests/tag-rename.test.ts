@@ -22,60 +22,27 @@ describe('tagRename command', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    { args: ['456', 'New', 'Name'] },
-    { args: ['456', 'New Name', 'Extra'] },
-    { args: ['456', 'New Name', ''] },
-    { args: ['456', 'New Name', '', 'Extra'] },
-    { args: ['', 'New Name', 'Extra'] },
-    { args: ['', 'New Name'] },
-    { args: ['456', ''] },
-  ])('rejects invalid positional args with usage: $args', async ({ args }) => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it.each([{ args: ['', 'New Name'] }, { args: ['456', ''] }])(
+    'rejects an empty argument: $args',
+    async ({ args }) => {
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+        throw new Error('exit');
+      });
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    try {
-      await expect(tagRename(args)).rejects.toThrow('exit');
+      try {
+        await expect(tagRename(args)).rejects.toThrow('exit');
 
-      expect(errorSpy).toHaveBeenCalledWith('Usage: tgp tag-rename <tag_id> "New Name"');
-      expect(exitSpy).toHaveBeenCalledWith(1);
-      expect(config.getWorkspaceId).not.toHaveBeenCalled();
-      expect(mockedPut).not.toHaveBeenCalled();
-    } finally {
-      exitSpy.mockRestore();
-      errorSpy.mockRestore();
+        expect(errorSpy).toHaveBeenCalledWith('Usage: tgp tag-rename <tag_id> "New Name"');
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(config.getWorkspaceId).not.toHaveBeenCalled();
+        expect(mockedPut).not.toHaveBeenCalled();
+      } finally {
+        exitSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
     }
-  });
-
-  it('exits with usage message when no args provided', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(tagRename([])).rejects.toThrow('exit');
-
-    expect(logSpy).toHaveBeenCalledWith('Usage: tgp tag-rename <tag_id> "New Name"');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
-    logSpy.mockRestore();
-  });
-
-  it('exits with usage message when only ID provided', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(tagRename(['123'])).rejects.toThrow('exit');
-
-    expect(logSpy).toHaveBeenCalledWith('Usage: tgp tag-rename <tag_id> "New Name"');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
-    logSpy.mockRestore();
-  });
+  );
 
   it('exits on non-numeric tag ID', async () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {

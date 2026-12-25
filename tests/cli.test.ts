@@ -178,6 +178,63 @@ describe('main', () => {
     });
   });
 
+  describe('positional argument counts', () => {
+    function expectRejected(argv: string[], message: string) {
+      mockedHasConfig.mockReturnValue(false);
+      expect(() => main(argv)).toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(message));
+      expect(errorSpy).toHaveBeenCalledWith(`Usage: ${findCommand(argv[0])!.usage}`);
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(mockedHasConfig).not.toHaveBeenCalled();
+    }
+
+    describe.each([
+      'client-delete',
+      'entry-delete',
+      'project-archive',
+      'project-delete',
+      'project-restore',
+      'tag-create',
+      'tag-delete',
+      'workspace-use',
+    ])('%s', (command) => {
+      it.each([
+        [[], 'Missing argument:'],
+        [['123', '456'], 'Unexpected argument: 456.'],
+        [['Backend', 'Other'], 'Unexpected argument: Other.'],
+        [['123', ''], 'Unexpected argument: .'],
+        [['123', '', '456'], 'Unexpected argument: .'],
+        [['', '123'], 'Unexpected argument: 123.'],
+      ])('rejects %j before dispatch', (args, message) => {
+        expectRejected([command, ...args], message);
+      });
+    });
+
+    describe.each(['client-rename', 'project-rename', 'tag-rename'])('%s', (command) => {
+      it.each([
+        [[], 'Missing argument:'],
+        [['123'], 'Missing argument: "New Name".'],
+        [['123', 'New', 'Name'], 'Unexpected argument: Name.'],
+        [['123', 'New Name', 'Extra'], 'Unexpected argument: Extra.'],
+        [['123', 'New Name', ''], 'Unexpected argument: .'],
+        [['123', 'New Name', '', 'Extra'], 'Unexpected argument: .'],
+        [['', 'New Name', 'Extra'], 'Unexpected argument: Extra.'],
+      ])('rejects %j before dispatch', (args, message) => {
+        expectRejected([command, ...args], message);
+      });
+    });
+
+    it.each([
+      [['resume', '123', '456'], 'Unexpected argument: 456.'],
+      [['entry-delete', '--force', '100'], 'Unknown flag: --force.'],
+      [['entry-delete', '100', '--force'], 'Unknown flag: --force.'],
+      [['entry-delete', '', '', '100'], 'Unexpected argument: .'],
+    ])('rejects %j before dispatch', (argv, message) => {
+      expectRejected(argv, message);
+    });
+  });
+
   describe('dispatch', () => {
     it('passes the remaining args to the command', () => {
       main(['tag-create', 'Bug']);

@@ -12,7 +12,7 @@ interface Project {
 export async function projectRestore(args: string[]) {
   const projectInput = args[0];
 
-  if (args.length !== 1 || !projectInput) {
+  if (!projectInput) {
     console.error(`Usage: ${projectRestoreUsage}`);
     process.exit(1);
   }

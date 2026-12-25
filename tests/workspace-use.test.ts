@@ -27,18 +27,12 @@ describe('workspaceUse command', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    { args: ['12345', '67890'] },
-    { args: ['12345', ''] },
-    { args: ['12345', '', '67890'] },
-    { args: ['', '12345'] },
-    { args: [''] },
-  ])('rejects invalid positional args with usage: $args', async ({ args }) => {
+  it('rejects an empty argument', async () => {
     const exitSpy = mockExit();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     try {
-      await expect(workspaceUse(args)).rejects.toThrow('exit');
+      await expect(workspaceUse([''])).rejects.toThrow('exit');
 
       expect(errSpy).toHaveBeenCalledWith('Usage: tgp workspace-use <workspace_id>');
       expect(exitSpy).toHaveBeenCalledWith(1);
@@ -48,19 +42,6 @@ describe('workspaceUse command', () => {
       exitSpy.mockRestore();
       errSpy.mockRestore();
     }
-  });
-
-  it('exits with usage when no id provided', async () => {
-    const exitSpy = mockExit();
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(workspaceUse([])).rejects.toThrow('exit');
-
-    expect(errSpy).toHaveBeenCalledWith('Usage: tgp workspace-use <workspace_id>');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    expect(mockedGet).not.toHaveBeenCalled();
-    exitSpy.mockRestore();
-    errSpy.mockRestore();
   });
 
   it.each(['abc', ' ', ' 12', '12 ', '0', '-1', '+1', '1.5', '1.0', '1e3', '0x10', '9007199254740993'])(

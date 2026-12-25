@@ -8,7 +8,7 @@ export const projectDeleteUsage = 'tgp project-delete <project>';
 export async function projectDelete(args: string[]) {
   const projectInput = args[0];
 
-  if (args.length !== 1 || !projectInput) {
+  if (!projectInput) {
     console.error(`Usage: ${projectDeleteUsage}`);
     process.exit(1);
   }

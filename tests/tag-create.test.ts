@@ -22,20 +22,14 @@ describe('tagCreate command', () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    { args: ['Bug', 'Report'] },
-    { args: ['Bug', ''] },
-    { args: ['Bug', '', 'Report'] },
-    { args: ['', 'Bug'] },
-    { args: [''] },
-  ])('rejects invalid positional args with usage: $args', async ({ args }) => {
+  it('rejects an empty argument', async () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     try {
-      await expect(tagCreate(args)).rejects.toThrow('exit');
+      await expect(tagCreate([''])).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith('Usage: tgp tag-create "Tag Name"');
       expect(exitSpy).toHaveBeenCalledWith(1);
@@ -45,20 +39,6 @@ describe('tagCreate command', () => {
       exitSpy.mockRestore();
       errorSpy.mockRestore();
     }
-  });
-
-  it('exits with usage message when no name provided', async () => {
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    await expect(tagCreate([])).rejects.toThrow('exit');
-
-    expect(logSpy).toHaveBeenCalledWith('Usage: tgp tag-create "Tag Name"');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
-    logSpy.mockRestore();
   });
 
   it.each(['Bug', 'Bug Report'])('creates tag and prints confirmation: %s', async (name) => {

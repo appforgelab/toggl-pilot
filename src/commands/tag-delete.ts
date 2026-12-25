@@ -7,7 +7,7 @@ export const tagDeleteUsage = 'tgp tag-delete <tag_id>';
 export async function tagDelete(args: string[]) {
   const tagId = args[0];
 
-  if (args.length !== 1 || !tagId) {
+  if (!tagId) {
     console.error(`Usage: ${tagDeleteUsage}`);
     process.exit(1);
   }

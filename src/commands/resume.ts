@@ -93,11 +93,8 @@ async function resumeById(rawId: string): Promise<void> {
 }
 
 export async function resume(args: string[]) {
-  if (args.length > 1) {
-    console.error(`Usage: ${resumeUsage}`);
-    process.exit(1);
-  }
-  const id = args.length === 1 ? parseOrExit(() => parseEntryId(args[0])) : undefined;
+  const [rawId] = args;
+  const id = rawId === undefined ? undefined : parseOrExit(() => parseEntryId(rawId));
 
   const current = await get<TimeEntry | null>('/me/time_entries/current');
   if (current) {

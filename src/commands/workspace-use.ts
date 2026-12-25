@@ -11,7 +11,7 @@ interface Workspace {
 
 export async function workspaceUse(args: string[]) {
   const raw = args[0];
-  if (args.length !== 1 || !raw) {
+  if (!raw) {
     console.error(`Usage: ${workspaceUseUsage}`);
     process.exit(1);
   }

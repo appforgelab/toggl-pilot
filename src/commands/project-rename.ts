@@ -14,7 +14,7 @@ export async function projectRename(args: string[]) {
   const projectInput = args[0];
   const newName = args[1];
 
-  if (args.length !== 2 || !projectInput || !newName) {
+  if (!projectInput || !newName) {
     console.error(`Usage: ${projectRenameUsage}`);
     process.exit(1);
   }
