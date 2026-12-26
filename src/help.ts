@@ -1,8 +1,5 @@
 import { COMMANDS, GROUPS, type Command } from './registry.js';
-import type { CommandOption } from './types.js';
-import { optionLabel } from './utils.js';
-
-const HELP_OPTION: CommandOption = { short: '-h', long: '--help', description: 'Show this help' };
+import { HELP_OPTION, optionLabel } from './utils.js';
 
 export function isHelpFlag(arg: string): boolean {
   return arg === HELP_OPTION.short || arg === HELP_OPTION.long;

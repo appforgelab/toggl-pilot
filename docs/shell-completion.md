@@ -1,55 +1,78 @@
-# Shell Completion
+# `completion` — Shell Completion
 
-## Goal
+Generate a script once for Bash 3.2+, Zsh or Fish. Pressing Tab then uses the script
+in your shell, without running Node.js or contacting Toggl. No login or workspace
+configuration is needed.
 
-Add shell tab completion for commands, flags, and dynamic data (project names, tags).
+`tgp completion <shell>` only prints the script. The commands below save it to a file.
+Check for an existing file before redirecting: `>` replaces its contents.
 
-## Approach
+## Bash
 
-- Generate completion scripts for bash/zsh/fish from the command registry (`COMMANDS` in
-  `src/registry.ts`), which already drives dispatch and `--help`. tgp deliberately has no CLI
-  parser dependency (see #97)
-- For **static** completion (commands, flags): command names come from `COMMANDS[].name`, flags
-  from each command's structured `options` (`short`, `long`, and whether it takes a `value`)
-- For **dynamic** completion (project names, tags): fetch from API with a cache
+Works with the Bash included in macOS. No `bash-completion` package is required.
 
-## Caching Strategy
-
-Cache file: a JSON file in the directory from `getCacheDir()` in `src/paths.ts`
-(`~/.cache/tgp/` on macOS/Linux, `%LOCALAPPDATA%\tgp\Cache\` on Windows; see
-[Configuration](configuration.md#paths))
-
-```json
-{
-  "projects": {
-    "data": [{ "id": 123, "name": "My Project" }],
-    "fetchedAt": "2026-04-27T10:00:00Z"
-  },
-  "tags": {
-    "data": [{ "id": 456, "name": "billing" }],
-    "fetchedAt": "2026-04-27T10:00:00Z"
-  }
-}
+```bash
+mkdir -p ~/.config/tgp
+tgp completion bash > ~/.config/tgp/completion.bash
 ```
 
-- **TTL**: 15 minutes — cache is considered stale after this
-- **API budget impact**: 2 requests per 15 min (projects + tags) = 8/hr, well within the 30/hr limit
-- On completion: if cache is fresh, use it; if stale, fetch and update
-- Commands like `tgp project-list` / `tgp tag-list` should also update the cache as a side effect
+Add this line to `~/.bashrc`. For a login shell that doesn't read `~/.bashrc`, use
+`~/.bash_profile` instead.
 
-## Alternative: Interactive Picker (fzf)
+```bash
+source ~/.config/tgp/completion.bash
+```
 
-For dynamic data, an fzf-based interactive picker is a simpler alternative to shell completion:
+## Zsh
 
-- Fetch list on demand when user runs a command
-- Let user fuzzy-search and select
-- Cross-platform (brew, apt, choco)
-- No shell-specific completion scripts needed
+```zsh
+mkdir -p ~/.config/tgp
+tgp completion zsh > ~/.config/tgp/completion.zsh
+```
 
-Could be offered as a fallback or optional mode.
+Add the following to `~/.zshrc`. If your shell or framework already runs `compinit`,
+add only the `source` line after that initialization.
 
-## Dependencies
+```zsh
+autoload -Uz compinit && compinit
+source ~/.config/tgp/completion.zsh
+```
 
-- A small generator that turns `COMMANDS` into bash/zsh/fish completion scripts
-- File system access for cache
-- Consider: should the cache be per-workspace?
+## Fish
+
+Save the script in Fish's completions directory (normally `~/.config/fish/completions`).
+Fish loads it automatically. You don't need to edit `config.fish`.
+
+```fish
+mkdir -p "$__fish_config_dir/completions"
+tgp completion fish > "$__fish_config_dir/completions/tgp.fish"
+```
+
+## Try it
+
+Open a new terminal. Type each example and press Tab without pressing Enter:
+
+| Type                              | Expected behavior                                            |
+| --------------------------------- | ------------------------------------------------------------ |
+| `tgp pro`                         | Offers commands such as `project-list` and `project-create`. |
+| `tgp help cur`                    | Completes `current`.                                         |
+| `tgp completion z`                | Completes `zsh`.                                             |
+| `tgp current --j`                 | Completes `--json`.                                          |
+| `tgp week -v -`                   | Offers remaining flags, not `-v` or `--verbose`.             |
+| `tgp week -w -`                   | Waits for a week offset without suggesting flags.            |
+| `tgp week -w -1 --v`              | Completes `--verbose` after the negative offset.             |
+| `tgp track --project=-draft --pr` | Offers only `--project-id` because `--project` was used.     |
+| `tgp track -- -`                  | Offers nothing after the `--` separator.                     |
+
+Type a dash to see flags. Type `tgp auth` or `tgp track -p`, then a space and Tab.
+You should see no suggestions. The script doesn't suggest filenames, tokens, project names,
+tags or other account data.
+
+## Upgrade or remove
+
+After upgrading `tgp`, repeat the generation command for your shell and open a new terminal.
+You don't need to add another `source` line.
+
+To remove completions, delete the `source` line you added for Bash or Zsh, then delete
+the generated file. For Fish, delete only `tgp.fish` from the completions directory.
+Open a new terminal to use the updated configuration.

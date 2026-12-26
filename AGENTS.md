@@ -96,6 +96,9 @@ Example PR title: `feat: set up version management and workflow (#42)`
   `tests/help.test.ts` (that test fails if a documented option doesn't change the parse
   result). Help text must fit in 80 columns (the `Usage:` line is exempt); break
   `description` lines with `\n`.
+- **Bash completion**: test both shapes of `COMP_WORDS` for `--option=value`. macOS
+  Bash 3.2 can keep it intact; other setups split out `=` and the value as separate words.
+  An attached value like `--tags` is not itself a used flag.
 
 - **Project lookups**: use `getWorkspaceProjects` in `src/projects.ts` for workspace lists.
   A name match on the first page is not necessarily unique: a later page can contain
