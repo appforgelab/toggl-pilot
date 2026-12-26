@@ -1,6 +1,7 @@
 import type { CommandOption } from './types.js';
 
 export const DASH = '—';
+export const HELP_OPTION: CommandOption = { short: '-h', long: '--help', description: 'Show this help' };
 
 export function parseOrExit<T>(fn: () => T): T {
   try {

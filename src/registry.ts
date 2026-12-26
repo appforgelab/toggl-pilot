@@ -1,5 +1,6 @@
 import { auth, authUsage } from './commands/auth.js';
 import { version } from './commands/version.js';
+import { completion, completionUsage, shells } from './commands/completion.js';
 import { me } from './commands/me.js';
 import { workspaceList, workspaceListOptions, workspaceListUsage } from './commands/workspace-list.js';
 import { workspaceUse, workspaceUseUsage } from './commands/workspace-use.js';
@@ -102,6 +103,19 @@ export const COMMANDS: Command[] = [
     description: 'Show the installed tgp version.',
     requiresConfig: false,
     run: version,
+  },
+  {
+    name: 'completion',
+    group: 'General',
+    summary: 'Generate a shell completion script',
+    usage: completionUsage,
+    description:
+      'Print a completion script for commands and flags. Save the output and\n' +
+      'load it in your shell. Regenerate the script after upgrading tgp.',
+    arguments: [{ name: '<shell>', description: shells.join(', ') }],
+    examples: shells.map((shell) => `tgp completion ${shell}`),
+    requiresConfig: false,
+    run: (args) => completion(args, COMMANDS),
   },
   {
     name: 'me',

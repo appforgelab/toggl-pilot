@@ -35,6 +35,9 @@ Run `tgp --help` (or just `tgp`) to see all available commands, and
 `tgp <command> --help` (or `tgp help <command>`) for a command's usage, options,
 and examples.
 
+For Tab completion in Bash, Zsh or Fish, [generate and load a completion script](docs/shell-completion.md).
+Try `tgp pro` followed by Tab for commands, or `tgp week -` followed by Tab for flags.
+
 Arguments that start with `-` are treated as flags. To pass a value that starts
 with `-`, either put `--` before it, which ends the options
 (`tgp tag-create -- -wip`, `tgp track -p Dev -- -wip`), or attach it to a long
@@ -70,13 +73,14 @@ and exit 1.
 
 ### General
 
-| Command              | Description           | Docs                                             |
-| -------------------- | --------------------- | ------------------------------------------------ |
-| `tgp auth <token>`   | Save API token        | [docs/configuration.md](docs/configuration.md)   |
-| `tgp version`        | Show CLI version      |                                                  |
-| `tgp me`             | Verify authentication | [docs/me.md](docs/me.md)                         |
-| `tgp workspace-list` | List workspaces       | [docs/workspace-list.md](docs/workspace-list.md) |
-| `tgp workspace-use`  | Set active workspace  | [docs/workspace-use.md](docs/workspace-use.md)   |
+| Command                  | Description                | Docs                                                 |
+| ------------------------ | -------------------------- | ---------------------------------------------------- |
+| `tgp auth <token>`       | Save API token             | [docs/configuration.md](docs/configuration.md)       |
+| `tgp version`            | Show CLI version           |                                                      |
+| `tgp completion <shell>` | Generate shell completions | [docs/shell-completion.md](docs/shell-completion.md) |
+| `tgp me`                 | Verify authentication      | [docs/me.md](docs/me.md)                             |
+| `tgp workspace-list`     | List workspaces            | [docs/workspace-list.md](docs/workspace-list.md)     |
+| `tgp workspace-use`      | Set active workspace       | [docs/workspace-use.md](docs/workspace-use.md)       |
 
 ### Entries
 

@@ -115,9 +115,9 @@ describe('command registry', () => {
     }
   });
 
-  it('only lets auth and version run without config', () => {
+  it('only lets auth, version and completion run without config', () => {
     const noConfig = COMMANDS.filter((c) => !c.requiresConfig).map((c) => c.name);
-    expect(noConfig).toEqual(['auth', 'version']);
+    expect(noConfig).toEqual(['auth', 'version', 'completion']);
   });
 
   it('finds commands by exact name', () => {
