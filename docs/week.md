@@ -32,16 +32,18 @@ behavior of `--week`.
 
 ## Output
 
+Both examples show the same week. The total includes 2h30m without a project.
+In verbose mode, that time also appears in a separate row (`—`).
+
 ### Compact mode (default)
 
 ```text
 Week 19 (May 05 – May 11)
 
-Project Alpha   12h30m
-Project Beta     8h15m
-Internal         3h00m
-──────────────────────
-Total           23h45m
+Project Alpha  12h30m
+Project Beta    8h15m
+─────────────────────
+Total          23h15m
 ```
 
 ### Verbose mode (`--verbose` / `-v`)
@@ -49,12 +51,12 @@ Total           23h45m
 ```text
 Week 19 (May 05 – May 11)
 
-                 Mon    Tue    Wed    Thu    Fri    Sat    Sun    Total
-Project Alpha   2h30m  3h00m  1h00m  2h00m  4h00m      -      -   12h30m
-Project Beta    1h15m  2h00m  3h00m      -  2h00m      -      -    8h15m
-—                   -  1h00m      -  1h30m      -      -      -    2h30m
-──────────────────────────────────────────────────────────────────────────
-Daily Total     3h45m  5h00m  4h00m  3h30m  7h30m      -      -   23h45m
+                 Mon    Tue    Wed    Thu    Fri    Sat    Sun   Total
+Project Alpha  2h30m  3h00m  1h00m  2h00m  4h00m      -      -  12h30m
+Project Beta   1h15m  2h00m  3h00m      -  2h00m      -      -   8h15m
+—                  -  1h00m      -  1h30m      -      -      -   2h30m
+──────────────────────────────────────────────────────────────────────
+Daily Total    3h45m  6h00m  4h00m  3h30m  6h00m      -      -  23h15m
 ```
 
 ## Text output details
