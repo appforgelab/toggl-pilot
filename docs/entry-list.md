@@ -53,6 +53,7 @@ toward the grand total only.
 ## Running Entries
 
 Running time entries show `...` as the stop time, a live-calculated duration, and a `● running` indicator.
+Use [`tgp current`](current.md) to find a timer that started on another day or in another workspace.
 
 ## JSON output
 

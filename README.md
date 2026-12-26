@@ -20,6 +20,7 @@ npm install -g toggl-pilot
 tgp auth <your-api-token>
 tgp me
 tgp track "Working on feature" -p "My Project"
+tgp current
 tgp stop
 tgp entry-list
 ```
@@ -41,7 +42,7 @@ option with `=` (`tgp entry-edit 123 --description=-draft`). Day and week
 offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`).
 `-h` and `--help` always show help.
 
-For scripts, add `--json` to [entry-list](docs/entry-list.md#json-output),
+For scripts, add `--json` to [current](docs/current.md#json-output), [entry-list](docs/entry-list.md#json-output),
 [week](docs/week.md#json-output), [project-list](docs/project-list.md#json-output),
 [client-list](docs/client-list.md#json-output), [tag-list](docs/tag-list.md#json-output)
 or [workspace-list](docs/workspace-list.md#json-output). Success writes one compact
@@ -71,11 +72,20 @@ for an ID. For example, `-p 123` looks up the project named `123`, while
 | --------------------------------------- | --------------------------- | -------------------------------------------- |
 | `tgp entry-list`                        | List time entries for a day | [docs/entry-list.md](docs/entry-list.md)     |
 | `tgp track "Desc" -p "Project" -t tags` | Start a timer or log time   | [docs/track.md](docs/track.md)               |
+| `tgp current`                           | Show the running timer      | [docs/current.md](docs/current.md)           |
 | `tgp stop`                              | Stop running timer          | [docs/stop.md](docs/stop.md)                 |
 | `tgp resume [<id>]`                     | Resume a stopped timer      | [docs/resume.md](docs/resume.md)             |
 | `tgp entry-edit <id> -d/-p/-t/--dur`    | Edit a time entry           | [docs/entry-edit.md](docs/entry-edit.md)     |
 | `tgp week`                              | Weekly summary by project   | [docs/week.md](docs/week.md)                 |
 | `tgp entry-delete <id>`                 | Delete a time entry         | [docs/entry-delete.md](docs/entry-delete.md) |
+
+Use [`tgp current`](docs/current.md) to check a timer even if it started yesterday or in
+another workspace. It shows the full elapsed time and uses `Unknown project (#1001)` if
+Toggl returns only a project ID. When idle, it prints `No running timer.` and exits 0.
+
+```bash
+tgp current --json | jq -r '.entry.id // empty'  # running entry ID, or nothing when idle
+```
 
 ### Clients
 

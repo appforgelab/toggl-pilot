@@ -1,4 +1,6 @@
+import { jsonId } from './json-output.js';
 import { entrySeconds, type getReportData, projectDays, projectNames } from './reports.js';
+import type { TimeEntry } from './types.js';
 import { formatDate } from './utils.js';
 
 type Report = Awaited<ReturnType<typeof getReportData>>;
@@ -14,9 +16,9 @@ function localTimestamp(iso: string): string {
   return `${local}${offset < 0 ? '-' : '+'}${hh}:${mm}`;
 }
 
-function metadata(report: Report) {
+function metadata(workspaceId: string | null) {
   return {
-    workspace_id: String(report.wsId),
+    workspace_id: workspaceId,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
 }
@@ -28,6 +30,35 @@ function project(id: number | null, names: Map<number, string>) {
   };
 }
 
+function entryJson(
+  entry: TimeEntry,
+  seconds: number,
+  running: boolean,
+  projectFields: ReturnType<typeof project>
+) {
+  return {
+    id: jsonId(entry.id, 'entry'),
+    description: entry.description ?? '',
+    ...projectFields,
+    tags: entry.tags ?? [],
+    start: localTimestamp(entry.start),
+    stop: running || !entry.stop ? null : localTimestamp(entry.stop),
+    duration_seconds: seconds,
+    running,
+  };
+}
+
+export function currentJson(entry: TimeEntry | null, seconds: number, projectName: string | null) {
+  if (!entry) return { ...metadata(null), entry: null };
+  return {
+    ...metadata(jsonId(entry.workspace_id, 'workspace')),
+    entry: entryJson(entry, seconds, true, {
+      project_id: entry.project_id == null ? null : jsonId(entry.project_id, 'project'),
+      project_name: projectName,
+    }),
+  };
+}
+
 export function dayJson(report: Report, date: string, now: number) {
   const names = projectNames(report.timeEntries, report.projectMap);
   const totals = new Map<number | null, number>();
@@ -36,22 +67,13 @@ export function dayJson(report: Report, date: string, now: number) {
     const seconds = entrySeconds(entry, now);
     totals.set(entry.project_id, (totals.get(entry.project_id) ?? 0) + seconds);
     total += seconds;
-    return {
-      id: String(entry.id),
-      description: entry.description ?? '',
-      ...project(entry.project_id, names),
-      tags: entry.tags ?? [],
-      start: localTimestamp(entry.start),
-      stop: entry.duration < 0 || !entry.stop ? null : localTimestamp(entry.stop),
-      duration_seconds: seconds,
-      running: entry.duration < 0,
-    };
+    return entryJson(entry, seconds, entry.duration < 0, project(entry.project_id, names));
   });
   const projects = Array.from(totals, ([id, seconds]) => ({
     ...project(id, names),
     duration_seconds: seconds,
   }));
-  return { ...metadata(report), date, entries, projects, total_seconds: total };
+  return { ...metadata(String(report.wsId)), date, entries, projects, total_seconds: total };
 }
 
 export function weekJson(
@@ -77,7 +99,7 @@ export function weekJson(
     return { ...project(id, names), duration_seconds: seconds, daily_seconds: breakdown };
   });
   return {
-    ...metadata(report),
+    ...metadata(String(report.wsId)),
     week: bounds.weekNumber,
     year: bounds.year,
     start_date: dates[0],

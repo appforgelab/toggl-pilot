@@ -34,7 +34,7 @@ See README.md for available commands and usage.
 - **Prefer the installed `tgp` CLI** when exercising the tool (`tgp entry-list`, etc.).
   `tsx` is not on PATH; use `tgp` or `npx tsx src/index.ts`. Only drop to a
   one-off script hitting `src/api.ts` directly when no command covers the need
-  (e.g. fetching `/me/time_entries/current`, or a rolling multi-day window).
+  (e.g. a rolling multi-day window). Use `tgp current` for the running timer.
   `entry-list` selects entries by their local start day, so today's list excludes
   timers started yesterday that are still running. Use `getTimeEntriesForDays`
   in `src/time-entries.ts` for local calendar windows: Toggl's timezone for bare
