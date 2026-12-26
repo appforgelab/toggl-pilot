@@ -42,13 +42,29 @@ option with `=` (`tgp entry-edit 123 --description=-draft`). Day and week
 offsets take negative numbers directly (`tgp entry-list -d -2`, `tgp week -w -1`).
 `-h` and `--help` always show help.
 
-For scripts, add `--json` to [current](docs/current.md#json-output), [entry-list](docs/entry-list.md#json-output),
+## JSON output and scripting
+
+Use `--json` to get structured data from [current](docs/current.md#json-output),
+[entry-list](docs/entry-list.md#json-output),
 [week](docs/week.md#json-output), [project-list](docs/project-list.md#json-output),
 [client-list](docs/client-list.md#json-output), [tag-list](docs/tag-list.md#json-output)
-or [workspace-list](docs/workspace-list.md#json-output). Success writes one compact
-JSON object to stdout, with decimal string IDs and durations in seconds. Empty lists
-use `[]`. Errors, including unsafe numeric IDs, leave stdout empty, write a diagnostic
-to stderr and exit 1.
+or [workspace-list](docs/workspace-list.md#json-output). These examples use `jq`:
+
+```bash
+# Print the running entry ID, or nothing when idle
+tgp current --json | jq -r '.entry.id // empty'
+
+# Show today's total in decimal hours
+tgp entry-list --json | jq '.total_seconds / 3600'
+
+# Rank last week's projects by time spent, longest first
+tgp week -w -1 --json | jq '.projects | sort_by(-.duration_seconds)'
+```
+
+Success writes one compact JSON object to stdout. IDs are decimal strings and durations
+are in seconds. Empty lists use `[]`. When no timer is running, `current` returns `"entry": null`.
+Errors, including unsafe numeric IDs, leave stdout empty, write a diagnostic to stderr
+and exit 1.
 
 ## Commands
 
@@ -83,10 +99,6 @@ Use [`tgp current`](docs/current.md) to check a timer even if it started yesterd
 another workspace. It shows the full elapsed time and uses `Unknown project (#1001)` if
 Toggl returns only a project ID. When idle, it prints `No running timer.` and exits 0.
 
-```bash
-tgp current --json | jq -r '.entry.id // empty'  # running entry ID, or nothing when idle
-```
-
 ### Clients
 
 `<client>` accepts an active client name (case-insensitive) or a numeric ID.
@@ -99,6 +111,9 @@ tgp current --json | jq -r '.entry.id // empty'  # running entry ID, or nothing 
 | `tgp client-rename <client> "New Name"` | Rename a client        | [docs/client-rename.md](docs/client-rename.md) |
 
 ### Projects
+
+[`tgp project-list`](docs/project-list.md#pagination-and-project-lookups) fetches all
+pages automatically, with one API request per page. Use `--all` to include archived projects.
 
 | Command                               | Description             | Docs                                               |
 | ------------------------------------- | ----------------------- | -------------------------------------------------- |

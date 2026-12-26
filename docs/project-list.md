@@ -12,6 +12,18 @@ tgp project-list --all
 tgp project-list -a
 ```
 
+## Pagination and project lookups
+
+`project-list` fetches all pages before printing results, in both text and JSON modes.
+Each page counts as one API request. If a page fails, the command prints no partial list.
+
+When you use `-p` with [`track`](track.md) or [`entry-edit`](entry-edit.md), the command
+checks all pages, including archived projects, because another project can have the same
+name. Pass `--project-id` instead of `-p` to skip the lookup.
+
+Use `tgp project-list --all` to find IDs in the [active workspace](workspace-use.md).
+For `entry-edit`, use a project from the entry's workspace, which may be different.
+
 ## Output
 
 ```text
@@ -37,17 +49,17 @@ Projects in workspace 21355416
 
 ## Columns
 
-| Column | Description                                 |
-| ------ | ------------------------------------------- |
-| ID     | Toggl project ID (use with `tasks` command) |
-| Name   | Project name                                |
-| Client | Client name, or `—` if unassigned           |
-| Status | `active` or `archived`                      |
+| Column | Description                         |
+| ------ | ----------------------------------- |
+| ID     | Toggl project ID for `--project-id` |
+| Name   | Project name                        |
+| Client | Client name, or `—` if unassigned   |
+| Status | `active` or `archived`              |
 
 ## JSON output
 
-`--json` returns full names and string IDs in the same order as the table, across all
-pages. Use `--all` or `-a` to include archived projects. To return **every** active
+`--json` returns full names and string IDs in the same order as the table.
+Use `--all` or `-a` to include archived projects. To return **every** active
 project ID with a given name, including duplicates:
 
 ```bash
@@ -56,7 +68,7 @@ tgp project-list --json | jq -r '.projects[] | select(.name == "Dev-Pilot") | .i
 
 Client details come from the project response without extra lookups. An unavailable
 ID or name is `null`; both are `null` for unassigned projects. Blank client names
-also become `null`. If a page fails, the command writes no partial list.
+also become `null`.
 
 Example with `--all` (formatted for readability):
 
