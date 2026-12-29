@@ -21,3 +21,11 @@ Without a running timer:
 ```text
 No running timer.
 ```
+
+If the timer starts later than your system clock, `tgp stop` leaves it running,
+prints the following message to stderr and exits with status 1.
+
+```text
+Cannot stop timer: its start time is in the future.
+Check your system clock or correct the entry's start time.
+```

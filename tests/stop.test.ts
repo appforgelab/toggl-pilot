@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/api.js', () => ({
   get: vi.fn(),
@@ -14,7 +14,7 @@ const mockedPut = vi.mocked(put);
 const runningEntry = {
   id: 100,
   description: 'Working on feature',
-  start: '2025-06-15T10:00:00Z',
+  start: '2025-06-15T06:30:00Z',
   stop: null,
   duration: -1,
   project_name: null,
@@ -22,44 +22,69 @@ const runningEntry = {
 };
 
 describe('stop command', () => {
+  const now = '2025-06-15T08:00:00.000Z';
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('prints error when no running timer', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('reports an idle timer without failing or writing', async () => {
     mockedGet.mockResolvedValue(null);
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await stop();
 
-    expect(errorSpy).toHaveBeenCalledWith('No running timer.');
-    // Nothing running is the state `stop` asks for, so this is not a failure.
-    expect(process.exitCode).toBeUndefined();
+    expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/me/time_entries/current');
     expect(mockedPut).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('No running timer.');
+    expect(console.log).not.toHaveBeenCalled();
+    expect(process.exitCode ?? 0).toBe(0);
   });
 
-  it('stops a running timer and prints formatted output', async () => {
-    mockedGet.mockResolvedValue({ ...runningEntry });
-    mockedPut.mockResolvedValue({
-      ...runningEntry,
-      stop: '2025-06-15T11:30:00Z',
-      duration: 5400,
-    });
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  it.each(['2025-06-15T08:00:05Z', '2025-06-15T08:00:00.001Z'])(
+    'leaves a timer starting in the future at %s running',
+    async (start) => {
+      mockedGet.mockResolvedValue({ ...runningEntry, start });
+      mockedPut.mockResolvedValue(runningEntry);
+
+      await stop();
+
+      expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/me/time_entries/current');
+      expect(mockedPut).not.toHaveBeenCalled();
+      expect(console.log).not.toHaveBeenCalled();
+      expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toBe(
+        "Cannot stop timer: its start time is in the future.\nCheck your system clock or correct the entry's start time."
+      );
+      expect(process.exitCode).toBe(1);
+    }
+  );
+
+  it.each([
+    { start: now, duration: 0, label: '0h00m' },
+    { start: '2025-06-15T07:59:59.001Z', duration: 0, label: '0h00m' },
+    { start: '2025-06-15T07:58:58.100Z', duration: 61, label: '0h01m' },
+    { start: runningEntry.start, duration: 5400, label: '1h30m' },
+  ])('stops a timer started at $start after $duration whole seconds', async ({ start, duration, label }) => {
+    const entry = { ...runningEntry, start, tags: ['feature'] };
+    const stopped = { ...entry, stop: now, duration };
+    mockedGet.mockResolvedValue(entry);
+    mockedPut.mockResolvedValue(stopped);
 
     await stop();
 
-    expect(mockedPut).toHaveBeenCalledWith(
-      '/workspaces/123/time_entries/100',
-      expect.objectContaining({
-        stop: expect.any(String),
-        duration: expect.any(Number),
-      })
-    );
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Working on feature'));
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('1h30m'));
-    logSpy.mockRestore();
+    expect(mockedGet).toHaveBeenCalledExactlyOnceWith('/me/time_entries/current');
+    expect(mockedPut).toHaveBeenCalledExactlyOnceWith('/workspaces/123/time_entries/100', stopped);
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(`Stopped: Working on feature (${label})`);
+    expect(console.error).not.toHaveBeenCalled();
+    expect(process.exitCode ?? 0).toBe(0);
   });
 
   it('handles entry with no description', async () => {
@@ -67,15 +92,12 @@ describe('stop command', () => {
     mockedPut.mockResolvedValue({
       ...runningEntry,
       description: '',
-      stop: '2025-06-15T11:00:00Z',
-      duration: 3600,
+      stop: now,
+      duration: 5400,
     });
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
     await stop();
 
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('(no description)'));
-    logSpy.mockRestore();
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('(no description)'));
   });
 
   it('handles entry with project name', async () => {
@@ -83,38 +105,11 @@ describe('stop command', () => {
     mockedPut.mockResolvedValue({
       ...runningEntry,
       project_name: 'DevPilot',
-      stop: '2025-06-15T11:00:00Z',
-      duration: 3600,
-    });
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
-    await stop();
-
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[DevPilot]'));
-    logSpy.mockRestore();
-  });
-
-  it('calculates duration correctly from start time to stop time', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2025-06-15T11:30:00Z'));
-
-    mockedGet.mockResolvedValue({ ...runningEntry });
-    mockedPut.mockResolvedValue({
-      ...runningEntry,
-      stop: '2025-06-15T11:30:00Z',
+      stop: now,
       duration: 5400,
     });
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
     await stop();
 
-    expect(mockedPut).toHaveBeenCalledWith(
-      '/workspaces/123/time_entries/100',
-      expect.objectContaining({ duration: 5400 })
-    );
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('1h30m'));
-
-    logSpy.mockRestore();
-    vi.useRealTimers();
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('[DevPilot]'));
   });
 });
