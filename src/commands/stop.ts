@@ -10,14 +10,20 @@ export async function stop() {
     return;
   }
 
-  const wsId = current.workspace_id;
-  const stopTime = new Date().toISOString();
-  const durationSec = Math.floor((Date.now() - new Date(current.start).getTime()) / 1000);
+  const stopTime = new Date();
+  const elapsedMs = stopTime.getTime() - new Date(current.start).getTime();
+  if (elapsedMs < 0) {
+    console.error('Cannot stop timer: its start time is in the future.');
+    console.error("Check your system clock or correct the entry's start time.");
+    process.exitCode = 1;
+    return;
+  }
 
+  const wsId = current.workspace_id;
   const stopped = await put<TimeEntry>(`/workspaces/${wsId}/time_entries/${current.id}`, {
     ...current,
-    stop: stopTime,
-    duration: durationSec,
+    stop: stopTime.toISOString(),
+    duration: Math.floor(elapsedMs / 1000),
   });
 
   const projectLabel = stopped.project_name ? ` [${stopped.project_name}]` : '';
